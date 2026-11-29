@@ -1,11 +1,17 @@
 "use client";
-import { useState } from "react";
-import { ApiError, login, loginSchema } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { loginSchema, friendlyError } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 export default function Home() {
+  const router = useRouter();
+  const { signIn, me, ready } = useSession();
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState("");
+
+  useEffect(() => { if (ready && me) router.replace("/app"); }, [ready, me, router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,19 +25,18 @@ export default function Home() {
     setErrors({});
     setStatus("loading");
     try {
-      await login(parsed.data);
-      setStatus("ok");
-      setMessage("Signed in. Role dashboards arrive in the next phase.");
+      await signIn(parsed.data);
+      router.replace("/app");
     } catch (err) {
       setStatus("error");
-      setMessage(err instanceof ApiError ? err.message : "Unable to reach the server");
+      setMessage(friendlyError(err));
     }
   }
 
   return (
     <main id="main" className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold">PeopleCore</h1>
-      <p className="text-sm text-slate-600">Sign in with a synthetic account.</p>
+      <p className="text-sm text-slate-600">Sign in with a synthetic demo account. No real employee data is used.</p>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" aria-busy={status === "loading"}>
         {(["email", "password"] as const).map((f) => (
           <div key={f} className="flex flex-col gap-1">
@@ -40,11 +45,11 @@ export default function Home() {
             {errors[f] && <span id={`${f}-err`} role="alert" className="text-sm text-red-700">{errors[f]}</span>}
           </div>
         ))}
-        <button type="submit" disabled={status === "loading"} className="rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-60">
+        <button type="submit" disabled={status === "loading"} className="rounded bg-indigo-700 px-4 py-2 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">
           {status === "loading" ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      {message && <p role={status === "error" ? "alert" : "status"} className={status === "error" ? "text-red-700" : "text-green-800"}>{message}</p>}
+      {status === "error" && <p role="alert" className="text-red-700">{message}</p>}
     </main>
   );
 }

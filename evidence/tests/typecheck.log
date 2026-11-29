@@ -1,0 +1,12 @@
+
+> peoplecore@0.1.0 typecheck
+> npm run typecheck -w apps/api && npm run typecheck -w apps/web
+
+
+> @peoplecore/api@0.1.0 typecheck
+> tsc --noEmit
+
+
+> @peoplecore/web@0.1.0 typecheck
+> tsc --noEmit
+

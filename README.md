@@ -1,32 +1,43 @@
 # PeopleCore — HRMS (synthetic data only)
 
-Employee lifecycle, attendance, leave & payroll platform. Foundation phase: see `ASSESSMENT_MATRIX.md`, `ARCHITECTURE.md`, `EXECUTION_PLAN.md`, `DEPLOYMENT_CHECKLIST.md`.
+Employee lifecycle, attendance, leave and payroll platform for an educational assessment. **All 15 assessments are implemented and verified locally; public deployment, CI runs and GitHub controls are not done (see `DEPLOYMENT_CHECKLIST.md`, `docs/KNOWN_LIMITATIONS.md`).**
+
+Docs: [ASSESSMENT_MATRIX](ASSESSMENT_MATRIX.md) · [ARCHITECTURE + ER](ARCHITECTURE.md) · [Payroll engine](docs/PAYROLL_ENGINE.md) · [Analytics](docs/ANALYTICS.md) · [Integrations (mocks)](docs/INTEGRATIONS.md) · [Security](docs/SECURITY.md) · [Incident runbook](docs/incidents/INCIDENT_RUNBOOK.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · OpenAPI `docs/openapi.json` (live at `/docs`) · Postman `postman/PeopleCore.postman_collection.json`
 
 ## Prerequisites
-Node 22+ (`.nvmrc`), npm 10+, Docker Compose, Python 3.11 (for service tests).
+Docker Compose, Node 22+ (`.nvmrc`; Node 26 also works), npm 10+, Python 3.11 (service tests only).
 
 ## Setup
 ```bash
-cp .env.example .env          # replace every change-me value (never commit .env)
+cp .env.example .env            # replace every change-me value; never commit .env
 npm ci
 docker compose up -d postgres redis
-npm run db:migrate && npm run db:seed
+npm run db:migrate && npm run db:seed        # tracked Drizzle migrations; idempotent synthetic seed (40 employees)
 ```
-Seed creates synthetic users `admin|hr|payroll|manager|employee@peoplecore.test` with `SEED_PASSWORD`.
 
 ## Run
-- Full stack: `COMPOSE_PARALLEL_LIMIT=2 docker compose up -d --build` (add `--profile proxy` for HTTPS at https://localhost:8471)
-- Dev: `npm run dev -w apps/api`, `npm run dev -w apps/web`
-- URLs: web http://localhost:3070 · API http://localhost:4070 (`/docs`, `/health`, `/ready`, `/metrics`) · payroll :8071 · analytics :8070
+```bash
+COMPOSE_PARALLEL_LIMIT=2 docker compose up -d --build            # full stack (web, API, worker, payroll, analytics, Postgres, Redis)
+docker compose --profile proxy up -d                              # + Caddy HTTPS at https://localhost:8471
+bash scripts/deploy.sh                                            # production-like (only the proxy is published)
+```
+| Service | URL |
+|---|---|
+| Web | http://localhost:3070 |
+| API / Swagger / health / metrics | http://localhost:4070 · `/docs` · `/health` · `/ready` · `/metrics` |
+| Payroll engine · Analytics | http://localhost:8071/health · http://localhost:8070/health (service-token protected `/v1/*`) |
+
+### Demo accounts (synthetic; password = `SEED_PASSWORD` from your `.env`)
+`employee@peoplecore.test` · `manager@peoplecore.test` · `hr@peoplecore.test` · `payroll@peoplecore.test` · `admin@peoplecore.test`
 
 ## Test
 ```bash
-npm run lint && npm run typecheck && npm test       # API integration tests need postgres+redis up and migrated
-cd services/payroll && pip install -r requirements-dev.txt && pytest
+bash scripts/verify-all.sh        # lint, typecheck, vitest (API 185 + web 24), pytest (22 + 20), benchmark, Playwright (17); logs in evidence/tests
 ```
+Individual commands and results: `docs/TESTING.md`. Regenerate API docs: `npm run docs:gen -w apps/api`.
 
 ## Backup / restore
-`bash scripts/backup.sh` → encrypted dump in `backups/`; `bash scripts/restore-verify.sh backups/<file>` restores into a scratch DB and checks counts.
+`bash scripts/backup.sh` → AES-256 encrypted dump (keeps newest 7); `bash scripts/restore-verify.sh backups/<file>` restores into a scratch DB, checks row counts, drops it.
 
-## Known limitations (foundation)
-Business modules, role dashboards, Postman collection, Playwright, public deployment and CI run evidence are not yet done — tracked in the traceability matrix.
+## Layout
+`apps/api` (Express modules: employees, attendance, leave, payroll, people[performance, documents], admin, analytics proxy; `jobs/`, `worker.ts`) · `apps/web` (Next.js App Router, TanStack Query, zod, Tailwind) · `services/payroll`, `services/analytics` (FastAPI) · `infra/caddy` · `scripts/` · `docs/` · `evidence/`.

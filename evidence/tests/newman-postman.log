@@ -1,0 +1,273 @@
+newman
+
+PeopleCore API
+
+□ auth
+└ POST /auth/login — Login
+  POST http://localhost:4070/api/v1/auth/login [200 OK, 1.2kB, 108ms]
+  √  login 200
+
+└ POST /auth/refresh — Rotate refresh token (reuse revokes family)
+  POST http://localhost:4070/api/v1/auth/refresh [200 OK, 1.2kB, 24ms]
+  √  not a server error
+
+└ POST /auth/logout — Revoke refresh-token family
+  POST http://localhost:4070/api/v1/auth/logout [204 No Content, 562B, 11ms]
+  √  not a server error
+
+└ GET /auth/me — Current user
+  GET http://localhost:4070/api/v1/auth/me [200 OK, 850B, 7ms]
+  √  not a server error
+
+□ employees
+└ GET /departments — List departments with headcount
+  GET http://localhost:4070/api/v1/departments [200 OK, 1.07kB, 8ms]
+  √  not a server error
+
+└ POST /departments — Create department
+  POST http://localhost:4070/api/v1/departments [403 Forbidden, 782B, 6ms]
+  √  not a server error
+
+└ GET /employees/directory — Minimal staff directory (paginated, searchable)
+  GET http://localhost:4070/api/v1/employees/directory [200 OK, 4.02kB, 7ms]
+  √  not a server error
+
+└ GET /org/chart — Reporting hierarchy (recursive)
+  GET http://localhost:4070/api/v1/org/chart [200 OK, 5.89kB, 10ms]
+  √  not a server error
+
+└ GET /employees — Employee records (HR/admin all; manager = direct reports)
+  GET http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 5ms]
+  √  not a server error
+
+└ GET /employees/me — Own employee record
+  GET http://localhost:4070/api/v1/employees/me [200 OK, 1.04kB, 6ms]
+  √  not a server error
+
+└ POST /employees — Create employee (onboarding) with optional login account
+  POST http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 5ms]
+  √  not a server error
+
+└ GET /employees/{id} — Employee detail (self, direct manager, HR)
+  GET http://localhost:4070/api/v1/employees/ [403 Forbidden, 782B, 4ms]
+  √  not a server error
+
+└ PATCH /employees/{id} — Update title/department/manager (cycle-checked)
+  PATCH http://localhost:4070/api/v1/employees/ [404 Not Found, 805B, 6ms]
+  √  not a server error
+
+└ POST /employees/{id}/transition — Lifecycle transition (state machine)
+  POST http://localhost:4070/api/v1/employees//transition [404 Not Found, 815B, 7ms]
+  √  not a server error
+
+└ GET /employees/{id}/onboarding — Onboarding/offboarding checklist
+  GET http://localhost:4070/api/v1/employees//onboarding [404 Not Found, 814B, 6ms]
+  √  not a server error
+
+└ PATCH /onboarding-tasks/{id} — Complete checklist task
+  PATCH http://localhost:4070/api/v1/onboarding-tasks/ [404 Not Found, 812B, 4ms]
+  √  not a server error
+
+□ attendance
+└ GET /shifts — List shifts
+  GET http://localhost:4070/api/v1/shifts [200 OK, 963B, 6ms]
+  √  not a server error
+
+└ POST /shifts — Create shift (overnight when end<=start)
+  POST http://localhost:4070/api/v1/shifts [403 Forbidden, 782B, 8ms]
+  √  not a server error
+
+└ POST /shifts/assignments — Assign shift to employee from a date
+  POST http://localhost:4070/api/v1/shifts/assignments [403 Forbidden, 782B, 5ms]
+  √  not a server error
+
+└ GET /holidays — List holidays
+  GET http://localhost:4070/api/v1/holidays [200 OK, 1.12kB, 7ms]
+  √  not a server error
+
+└ POST /holidays — Create holiday
+  POST http://localhost:4070/api/v1/holidays [403 Forbidden, 782B, 5ms]
+  √  not a server error
+
+└ POST /attendance/check-in — Check in (server clock; shift-aware work date)
+  POST http://localhost:4070/api/v1/attendance/check-in [409 Conflict, 847B, 31ms]
+  √  not a server error
+
+└ POST /attendance/check-out — Check out (computes worked/late/overtime)
+  POST http://localhost:4070/api/v1/attendance/check-out [409 Conflict, 791B, 16ms]
+  √  not a server error
+
+└ GET /attendance — Attendance history (paginated)
+  GET http://localhost:4070/api/v1/attendance [200 OK, 971B, 15ms]
+  √  not a server error
+
+└ POST /attendance/corrections — Request correction
+  POST http://localhost:4070/api/v1/attendance/corrections [409 Conflict, 815B, 12ms]
+  √  not a server error
+
+└ GET /attendance/corrections — List corrections (mine / approvals)
+  GET http://localhost:4070/api/v1/attendance/corrections [200 OK, 1.04kB, 18ms]
+  √  not a server error
+
+└ POST /attendance/corrections/{id}/decision — Approve/reject correction (no self-approval)
+  POST http://localhost:4070/api/v1/attendance/corrections//decision [404 Not Found, 826B, 5ms]
+  √  not a server error
+
+□ leave
+└ GET /leave/types — Leave types
+  GET http://localhost:4070/api/v1/leave/types [200 OK, 1.03kB, 5ms]
+  √  not a server error
+
+└ GET /leave/balances — Leave balances
+  GET http://localhost:4070/api/v1/leave/balances [200 OK, 1kB, 10ms]
+  √  not a server error
+
+└ POST /leave/requests — Request leave (working days, overlap + balance checked)
+  POST http://localhost:4070/api/v1/leave/requests [400 Bad Request, 847B, 10ms]
+  √  not a server error
+
+└ GET /leave/requests — Leave history / approvals queue
+  GET http://localhost:4070/api/v1/leave/requests [200 OK, 2.51kB, 14ms]
+  √  not a server error
+
+└ POST /leave/requests/{id}/decision — Approve/reject (chain: >5 days needs HR)
+  POST http://localhost:4070/api/v1/leave/requests//decision [404 Not Found, 818B, 6ms]
+  √  not a server error
+
+└ POST /leave/requests/{id}/cancel — Cancel own request (restores balance)
+  POST http://localhost:4070/api/v1/leave/requests//cancel [404 Not Found, 816B, 4ms]
+  √  not a server error
+
+□ payroll
+└ GET /employees/{id}/salary — Salary + components (restricted)
+  GET http://localhost:4070/api/v1/employees//salary [404 Not Found, 810B, 7ms]
+  √  not a server error
+
+└ PUT /employees/{id}/salary — Set base monthly salary (decimal string)
+  PUT http://localhost:4070/api/v1/employees//salary [404 Not Found, 810B, 10ms]
+  √  not a server error
+
+└ POST /employees/{id}/salary-components — Add allowance/deduction
+  POST http://localhost:4070/api/v1/employees//salary-components [404 Not Found, 822B, 6ms]
+  √  not a server error
+
+└ DELETE /salary-components/{id} — Remove component
+  DELETE http://localhost:4070/api/v1/salary-components/ [404 Not Found, 814B, 6ms]
+  √  not a server error
+
+└ POST /payroll/runs — Run payroll for a month (idempotent; Idempotency-Key header optional)
+  POST http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 4ms]
+  √  not a server error
+
+└ GET /payroll/runs — List runs
+  GET http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 3ms]
+  √  not a server error
+
+└ GET /payroll/runs/{id} — Run detail + payslip totals
+  GET http://localhost:4070/api/v1/payroll/runs/ [403 Forbidden, 782B, 4ms]
+  √  not a server error
+
+└ GET /payroll/runs/{id}/export — MOCK bank file (CSV)
+  GET http://localhost:4070/api/v1/payroll/runs//export [404 Not Found, 813B, 5ms]
+  √  not a server error
+
+└ POST /payroll/runs/{id}/void — Void a completed run (before export) so the period can be re-run
+  POST http://localhost:4070/api/v1/payroll/runs//void [404 Not Found, 812B, 4ms]
+  √  not a server error
+
+└ GET /payroll/summary — Recent run summary
+  GET http://localhost:4070/api/v1/payroll/summary [403 Forbidden, 782B, 4ms]
+  √  not a server error
+
+└ GET /payslips — Own payslips (payroll/admin may pass employeeId)
+  GET http://localhost:4070/api/v1/payslips [200 OK, 863B, 10ms]
+  √  not a server error
+
+└ GET /payslips/{id} — Payslip detail
+  GET http://localhost:4070/api/v1/payslips/ [200 OK, 863B, 7ms]
+  √  not a server error
+
+□ performance
+└ POST /performance/reviews — Create review (draft)
+  POST http://localhost:4070/api/v1/performance/reviews [400 Bad Request, 846B, 7ms]
+  √  not a server error
+
+└ GET /performance/reviews — Own (non-draft) or team reviews
+  GET http://localhost:4070/api/v1/performance/reviews [200 OK, 2.57kB, 11ms]
+  √  not a server error
+
+└ POST /performance/reviews/{id}/submit — Submit review
+  POST http://localhost:4070/api/v1/performance/reviews//submit [404 Not Found, 821B, 5ms]
+  √  not a server error
+
+└ POST /performance/reviews/{id}/acknowledge — Employee acknowledges
+  POST http://localhost:4070/api/v1/performance/reviews//acknowledge [404 Not Found, 826B, 6ms]
+  √  not a server error
+
+□ documents
+└ POST /documents — Upload (base64, <=1MB, type-checked)
+  POST http://localhost:4070/api/v1/documents [201 Created, 891B, 15ms]
+  √  not a server error
+
+└ GET /documents — List documents (visibility-filtered)
+  GET http://localhost:4070/api/v1/documents [200 OK, 2.69kB, 12ms]
+  √  not a server error
+
+└ GET /documents/{id}/download — Download (private, audited)
+  GET http://localhost:4070/api/v1/documents//download [404 Not Found, 812B, 4ms]
+  √  not a server error
+
+└ DELETE /documents/{id} — Delete document
+  DELETE http://localhost:4070/api/v1/documents/ [404 Not Found, 806B, 4ms]
+  √  not a server error
+
+□ admin
+└ GET /audit-logs — Audit trail
+  GET http://localhost:4070/api/v1/audit-logs [403 Forbidden, 782B, 5ms]
+  √  not a server error
+
+└ GET /admin/job-failures — Permanently failed jobs
+  GET http://localhost:4070/api/v1/admin/job-failures [403 Forbidden, 782B, 6ms]
+  √  not a server error
+
+└ POST /admin/job-failures/{id}/retry — Replay failed job (atomic claim)
+  POST http://localhost:4070/api/v1/admin/job-failures//retry [404 Not Found, 819B, 5ms]
+  √  not a server error
+
+└ GET /admin/outbox — Email/calendar outbox (MOCK provider)
+  GET http://localhost:4070/api/v1/admin/outbox [403 Forbidden, 782B, 6ms]
+  √  not a server error
+
+└ POST /admin/outbox/sweep — Trigger outbox sweep
+  POST http://localhost:4070/api/v1/admin/outbox/sweep [403 Forbidden, 782B, 10ms]
+  √  not a server error
+
+□ integrations
+└ POST /integrations/webhooks/delivery — Delivery webhook (HMAC x-signature: sha256=..., idempotent by eventId)
+  POST http://localhost:4070/api/v1/integrations/webhooks/delivery [401 Unauthorized, 801B, 7ms]
+  √  not a server error
+
+□ analytics
+└ GET /analytics/{report} — Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition
+  GET http://localhost:4070/api/v1/analytics/summary [403 Forbidden, 782B, 7ms]
+  √  not a server error
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               60 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               60 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               60 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 8.2s                                      │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 24.22kB (approx)                         │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 9ms [min: 3ms, max: 108ms, s.d.: 13ms] │
+└───────────────────────────────────────────────────────────────┘

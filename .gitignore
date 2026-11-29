@@ -16,3 +16,4 @@ backups/*.enc
 project 7.docx
 .venv-py/
 *.tsbuildinfo
+!evidence/**/*.log

@@ -1,31 +1,27 @@
 # Deployment Checklist & Free-Tier Feasibility
 
-Researched 2026-11-30 from vendor docs/search results (figures change; re-check before relying on them).
+Researched 2026-11-30 from vendor docs/search results; figures change, so re-verify before provisioning. **Nothing has been provisioned, pushed or paid for.** Status words: DONE-LOCAL (verified on this laptop only), BLOCKED (cannot proceed without something outside my control), PENDING.
 
-| Component | Candidate | Verified facts | Fit |
-|-----------|-----------|----------------|-----|
-| Next.js web | Vercel Hobby | Free; **non-commercial/personal use only** (acceptable for an educational assessment); functions max 300 s, 2 GB, 250 MB bundle; 1 concurrent build; crons limited to once/day | ✅ |
-| Express API | Vercel Hobby (serverless function) | Express supported as a function; no persistent process, so no long-lived workers/WebSocket | ✅ for request/response |
-| PostgreSQL | Neon Free | 1 GB/project, 100 CU-hours/month, scale-to-zero after 5 min, no overage billing (writes fail at cap) | ✅ |
-| Redis | Upstash Free | 256 MB, **500K commands/month**, no card | ⚠️ BullMQ polling is command-heavy; keep `drainDelay` high, queue use light |
-| FastAPI x2 | Render free web service | Free web services supported, no card; sleeps after 15 min idle (cold start ≤ ~1 min); 750 instance-hours/month **shared** across services; **no free background workers** | ⚠️ two services share hours; cold starts |
-| Persistent worker / scheduled jobs | none free & managed | Render free has no workers; Vercel Hobby cron = daily only | ❌ → use Vercel daily cron + manual "drain" endpoint; Docker worker is local-only |
-| Free VM alternative | Oracle Cloud Always Free | Requires credit/debit card verification (and reported idle reclamation) | ⛔ excluded: card = external approval/billing risk |
+| Component | Candidate | Verified facts | Status |
+|---|---|---|---|
+| Next.js web / Express API | Vercel Hobby | Free; functions ≤300 s; 250 MB bundle; crons once/day. **Hobby is restricted to personal, non-commercial use** (Vercel docs + ToS); search found no official ruling on employer/assessment use — community threads are unanswered questions | **BLOCKED — eligibility unconfirmed** (owner must confirm the employer assessment counts as personal/non-commercial, or accept another host) |
+| Persistent worker (BullMQ) | none free & managed | Vercel can't run long-lived processes; Render free has no background workers (a free *web* service sleeps after 15 min idle, so it is not persistent); Oracle Always Free VM needs a credit/debit card | **BLOCKED — no genuinely free always-on host verified.** The Docker worker (persistent) runs locally; I will **not** substitute an on-demand endpoint and call it equivalent |
+| PostgreSQL | Neon Free | 1 GB/project, 100 CU-h/month, scale-to-zero, no overage billing | PENDING (needs account action) |
+| Redis | Upstash Free | 256 MB, 500K commands/month; BullMQ polling is command-heavy | PENDING / risk |
+| FastAPI ×2 | Render free web | free, no card, 750 shared hours, cold starts | PENDING (needs account action) |
+| Public HTTPS + DNS | provider-issued TLS or Let's Encrypt via Caddy | local internal-CA HTTPS verified; public cert not exercised | **BLOCKED** (no public host) |
+| GitHub repo, branch protection, required reviews, `production` environment approvers | GitHub | `gh` is authenticated, but pushing/creating settings is an outward-facing action needing your authorization; free private-repo branch-protection availability must be re-checked for the chosen visibility | **BLOCKED — awaiting authorization** |
+| Approval-controlled deployment | GitHub environment reviewers | job defined in `ci.yml` (`environment: production`); deploy step is a placeholder | **BLOCKED** until environment reviewers exist and a target host exists |
 
-**Conclusion:** a complete free managed deployment is feasible for web, API, DB, cache and Python services, with two honest limitations: (1) no always-on worker, (2) cold starts on Render. Local Docker Compose is **not** claimed as public cloud deployment. HTTPS on `*.vercel.app` / `*.onrender.com` is automatic; custom DNS is optional (a free domain is not guaranteed).
+## DONE-LOCAL (verified)
+- [x] Compose stack healthy with limited build concurrency; resource caps per container
+- [x] Production-like override: only the proxy published; Postgres unreachable from host; HSTS/nosniff headers; same-origin web build
+- [x] Full Playwright suite (17) through `https://localhost:8471`
+- [x] Encrypted backup + restore verification + retention (`scripts/backup.sh`, `scripts/restore-verify.sh`)
+- [x] `scripts/deploy.sh` (refuses placeholder secrets; builds, migrates, health-checks, smoke-tests via proxy)
+- [x] `/health`, `/ready`, `/metrics` (Prometheus text), structured logs with request IDs
 
-## Steps (not yet executed — each needs owner authorization)
-- [ ] Create GitHub repo (owner `Naik1437`), push `main` (do **not** include `project 7.docx`; it is git-ignored)
-- [ ] Branch protection on `main`: PR + 1 review + CODEOWNERS + checks `node, python, security, docker`
-- [ ] Environment `production` with required reviewers (gates `deploy` job)
-- [ ] Neon: new isolated project `peoplecore` → `DATABASE_URL` (pooled) as Vercel secret; run `npm run db:migrate`
-- [ ] Upstash: new Redis DB `peoplecore` → `REDIS_URL` (TLS)
-- [ ] Render: two free web services from `services/payroll`, `services/analytics`
-- [ ] Vercel: new projects `peoplecore-web`, `peoplecore-api` (never link to prior projects); env vars via `vercel env add`
-- [ ] Verify HTTPS, `/ready`, login on public URLs; record evidence in `evidence/A14/`
-- [ ] Encrypted backup + restore verification against Neon dump (local procedure already proven: `scripts/backup.sh`, `scripts/restore-verify.sh`)
-
-## Done locally (verified)
-- [x] Compose stack healthy with limited build concurrency (`COMPOSE_PARALLEL_LIMIT=2`)
-- [x] Caddy reverse proxy + internal-CA HTTPS (`--profile proxy`, https://localhost:8471)
-- [x] Encrypted backup + restore verification (AES-256, scratch DB, row-count check, retention `BACKUP_KEEP`)
+## To unblock (owner decisions)
+1. Authorize creating a GitHub repo and pushing (the DOCX is git-ignored and will not be published).
+2. Decide the host: confirm Vercel Hobby eligibility, or approve a different free host (any option needing a card is out of scope).
+3. For the persistent worker, either accept a documented limitation (worker only in Docker) or approve an alternative the evaluator accepts (doc §13 requires evaluator approval for substitutions).

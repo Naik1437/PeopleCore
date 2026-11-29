@@ -20,6 +20,8 @@ export const employees = pgTable(
     managerId: uuid("manager_id"),
     status: employeeStatusEnum("status").notNull().default("onboarding"),
     hireDate: date("hire_date").notNull(),
+    jobTitle: text("job_title").notNull().default("Employee"),
+    terminatedAt: date("terminated_at"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("employees_manager_idx").on(t.managerId), index("employees_department_idx").on(t.departmentId)],

@@ -16,7 +16,7 @@ export function authRouter(db: Db, cfg: Config) {
   const r = Router();
   const limiter = rateLimit({
     windowMs: 60_000,
-    limit: cfg.NODE_ENV === "test" ? 1000 : 10,
+    limit: cfg.NODE_ENV === "test" ? 1000 : cfg.LOGIN_RATE_LIMIT_PER_MIN,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: { code: "RATE_LIMITED", message: "Too many attempts, try later" } },

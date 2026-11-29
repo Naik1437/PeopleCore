@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import { canAccessEmployee } from "../src/middleware/auth.js";
 
-const base = { DATABASE_URL: "postgres://u:p@localhost:5432/d", REDIS_URL: "redis://localhost:6379", JWT_ACCESS_SECRET: "x".repeat(40) };
+const base = { DATABASE_URL: "postgres://u:p@localhost:5432/d", REDIS_URL: "redis://localhost:6379", JWT_ACCESS_SECRET: "x".repeat(40), INTERNAL_SERVICE_TOKEN: "i".repeat(20), WEBHOOK_SECRET: "w".repeat(20) };
 
 describe("config validation", () => {
   it("accepts a valid environment and applies defaults", () => {

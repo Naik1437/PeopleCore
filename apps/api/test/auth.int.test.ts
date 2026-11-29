@@ -80,9 +80,12 @@ describe("auth lifecycle", () => {
     expect((await request(app).post("/api/v1/auth/logout").send({ refreshToken: l.body.refreshToken })).status).toBe(204);
     expect((await request(app).post("/api/v1/auth/refresh").send({ refreshToken: l.body.refreshToken })).status).toBe(401);
   });
-  it("unknown route returns safe 404 envelope", async () => {
-    const r = await request(app).get("/api/v1/nope");
+  it("unknown routes: 401 without a token (no route enumeration), safe 404 envelope with one", async () => {
+    expect((await request(app).get("/api/v1/nope")).status).toBe(401);
+    const l = await request(app).post("/api/v1/auth/login").send({ email, password });
+    const r = await request(app).get("/api/v1/nope").set("authorization", `Bearer ${l.body.accessToken}`);
     expect(r.status).toBe(404);
     expect(r.body.error.requestId).toBeTruthy();
+    expect(JSON.stringify(r.body)).not.toMatch(/at .*\.(js|ts)/);
   });
 });

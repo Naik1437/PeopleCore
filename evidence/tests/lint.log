@@ -1,0 +1,12 @@
+
+> peoplecore@0.1.0 lint
+> npm run lint -w apps/api && npm run lint -w apps/web
+
+
+> @peoplecore/api@0.1.0 lint
+> eslint src test
+
+
+> @peoplecore/web@0.1.0 lint
+> eslint src
+

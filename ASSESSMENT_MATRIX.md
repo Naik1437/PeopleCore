@@ -1,34 +1,30 @@
-# Assessment Matrix
+# Assessment Matrix (status after Message 2)
 
-Source of truth: `project 7.docx` (extracted programmatically, 430 paragraphs, read in full). Detailed requirement-level tracking (430 rows, incl. 3 added in reconciliation: GLOBAL-073..075) lives in `PeopleCore_Requirement_Traceability_Matrix.csv`. Statuses: PENDING / IMPLEMENTED / VERIFIED / BLOCKED.
+Source of truth: `project 7.docx` (read in full). Requirement-level tracking: `PeopleCore_Requirement_Traceability_Matrix.csv` (430 rows; statuses PENDING / IMPLEMENTED / VERIFIED / BLOCKED, with evidence paths in each row; regenerate with `python scripts/update-matrix.py` after changing evidence). **No scores or completion percentages are claimed** — evaluators assign scores.
 
-All 15 assessments are **mandatory**. Every assessment shares the same checklist: module boundaries, input validation + safe errors, tests (success, invalid input, authorization/boundary, failure path), documentation, and evidence (code + commits, README, tests/CI run, screenshots/recording/API collection/live URL). Acceptance: runnable from docs, backend-enforced behavior, passing tests, safe errors, explainable + modifiable in review.
+Row counts (all 430): **VERIFIED 254 · IMPLEMENTED 108 · PENDING 36 · BLOCKED 32**. Rule: VERIFIED only where an executed automated test/log/artifact exists locally; nothing is VERIFIED by CI because CI has never run.
 
-| # | Assessment | Objective (condensed) | Extra obligations from doc | Depends on | Foundation state |
-|---|-----------|-----------------------|----------------------------|-----------|------------------|
-| 01 | HRMS frontend | Self-service, HR admin, manager approvals, attendance, leave, payroll summary, payslip, performance UIs | Accessibility, loading/empty/error states, responsive | 02, 04 | Shell + login only |
-| 02 | HRMS backend APIs | Employee lifecycle, departments, roles, attendance, shifts, leave, payroll runs, payslips, performance | Pagination, filtering, versioning, request IDs | 03, 04 | Auth, health, error envelope |
-| 03 | HR database model | Employees, reporting lines, salary components, attendance events, leave balances, payroll periods, deductions, payslips | Concurrency, duplicates, transactions, retry safety | — | users/employees/departments/audit/jobs/refresh tokens |
-| 04 | HR data security | Role access, salary field restriction, secure documents, audit logs, least privilege | Concurrency/retry considerations | 02, 03 | RBAC + resource rule primitives |
-| 05 | Python payroll engine | Decimal gross/allowances/deductions/overtime/unpaid leave, explicit rounding | Sample I/O, validation, benchmark | 03 | FastAPI skeleton |
-| 06 | FastAPI workforce analytics | Headcount, attendance, leave utilization, hiring, attrition (synthetic, transparent) | Sample I/O, validation, benchmark | 03 | FastAPI skeleton |
-| 07 | Attendance & leave engine | Shifts, overnight, time zones, holidays, overlap, approval chains, corrections, transactional balances | Concurrency/duplicates | 03 | — |
-| 08 | HR third-party integrations | Email/calendar, secure document storage, mock bank-file export (no real instructions) | Timeouts, retries, webhook verification, idempotency; mocks labelled | 02 | Queue infra |
-| 09 | Docker HRMS stack | Containerize web, API, payroll, analytics, Postgres, Redis, scheduled workers | Local/staging/prod-like config, no secrets | — | **Done locally, verified healthy** |
-| 10 | Git & payroll governance | Peer review for payroll rules, protected branches, migration review, release notes | — | GitHub push | CODEOWNERS, PR template, CONTRIBUTING, CHANGELOG (branch protection needs GitHub) |
-| 11 | HRMS CI/CD | Payroll tests, API tests, security scans, Docker builds, migration validation, approval-gated deploy | Reproducible config | 09 | ci.yml authored, not yet run on GitHub |
-| 12 | Payroll & HR testing | Rounding, leap-year, overnight, leave overlap, duplicate payroll, salary visibility, corrections | Concurrency/duplicates | 05, 07, 04 | — |
-| 13 | API documentation | Document employee/attendance/leave/payroll/payslip/performance/export APIs with validation + errors | — | 02 | OpenAPI for auth/health |
-| 14 | Secure HRMS deployment | HTTPS, private DB, secret mgmt, encrypted backups, restore verification, monitoring, retention | Reproducible config | 09, 11 | Backup/restore verified locally; public deploy pending |
-| 15 | HRMS incident simulation | Investigate wrong pay totals, duplicate payroll, attendance discrepancies, unauthorized salary access, failed jobs | Capstone: payroll run idempotent per period; reproduce → root cause → fix → regression test → prevention | 05, 07, 04, queue | failed-job table |
+| # | Assessment | What exists (verified locally unless noted) | Evidence | Not done / blocked |
+|---|---|---|---|---|
+| 01 | HRMS frontend | 11 API-backed role screens (self-service, HR admin, approvals, attendance, leave, payroll summary, payslip, performance, documents, analytics, admin); loading/empty/error states; zod validation; responsive | 17 Playwright (HTTP + HTTPS), 24 RTL, 11 screenshots | recording, live URL; learner explanation |
+| 02 | Backend APIs | 60 versioned REST operations: lifecycle, departments, shifts, attendance, leave, payroll runs, payslips, performance, documents, audit | 185 API tests; OpenAPI; Postman/Newman | role-change endpoint |
+| 03 | DB model | 26 tables, 3 tracked migrations, exclusion/partial-unique/check constraints, indexes, synthetic seed (40 employees) | migrations applied; ER diagram; integration tests | – |
+| 04 | HR data security | RBAC + resource-level rules; salary fields in a separate table, HR/manager denied; private documents; audit incl. denials; least privilege | `rbac.int.test.ts`, `people.int.test.ts`, Incident 4, `docs/SECURITY.md` | MFA, CSP |
+| 05 | Python payroll engine | Decimal engine, 4 rounding modes, configurable, deterministic hash, batch API, service token | 22 pytest, benchmark (10k payslips ≈0.4 s), `docs/PAYROLL_ENGINE.md` | tax slabs (by design) |
+| 06 | FastAPI analytics | headcount, attendance, leave utilization, hiring, attrition, summary; read-only DB; proxied + role-gated; UI page | 20 pytest, live Playwright, screenshot, `docs/ANALYTICS.md` | – |
+| 07 | Attendance & leave engine | shift-aware check-in/out, overnight, IANA zones (+DST test), holidays, overlap exclusion constraint, 2-step approval chain, corrections, transactional balances | dates/leave/attendance tests incl. concurrency | half-days, cross-year leave |
+| 08 | Integrations | outbox email/calendar (**mock**), private documents, mock bank CSV (**mock**), HMAC webhook, retries, idempotency, failure persistence + recovery, schedulers in persistent worker | `jobs.int.test.ts`, worker processed 35 jobs live, `docs/INTEGRATIONS.md` | real providers (not permitted) |
+| 09 | Docker stack | 8 services + proxy profile, limited RAM, dev + prod override, health checks, one-shot migrate | stack healthy; HTTPS e2e | staging env |
+| 10 | Git/payroll governance | CODEOWNERS (payroll, migrations, CI), PR template, CONTRIBUTING, CHANGELOG | files in repo | **BLOCKED**: push, branch protection, real peer review |
+| 11 | CI/CD | `ci.yml`: lint/typecheck/tests (+engine), migration twice + drizzle-kit check, pytest matrix, audit/pip-audit/gitleaks, docker build + stack smoke, approval-gated deploy job | YAML valid | **BLOCKED**: never run; no approvers; deploy is a placeholder |
+| 12 | Payroll & HR testing | rounding, leap-year (Feb 2028), overnight, overlap, duplicate/concurrent payroll, salary visibility, corrections | tests named in `docs/TESTING.md` | – |
+| 13 | API documentation | OpenAPI (generated from route registry, `/docs`), Postman collection, error cases per operation | `docs/openapi.json`, Newman 60/0 failed | Postman asserts only "no 5xx" |
+| 14 | Secure deployment | prod override (only proxy published, DB private), HSTS, encrypted backup + scratch-restore verification, retention, metrics | local HTTPS e2e, backup/restore run | **BLOCKED**: public deployment, public TLS, hosted monitoring |
+| 15 | Incident simulation | 5 drills (incorrect pay, duplicate payroll, attendance discrepancy, unauthorized salary access, failed job) with root cause, fix, regression test; void-and-rerun path | `incidents.int.test.ts`, `INCIDENT_RUNBOOK.md` | – |
 
-## Cross-cutting (doc §5, §7, §8, §9, §11–13)
-Server-side validation; transactions + documented concurrency; consistent responses/pagination/versioning; secrets out of git; idempotent retry-safe jobs with failed-job recovery; health/metrics/graceful shutdown; tradeoff documentation; capstone idempotent payroll run; submission package (repo, live URLs, README, 3 diagrams, OpenAPI + Postman, tests + coverage, Docker, CI evidence, deployment/backup evidence, demo + limitations); live review readiness; synthetic data only; mocks identified; equivalent tech only with evaluator approval.
+Capstone (idempotent payroll per period): VERIFIED locally — `docs/PAYROLL_ENGINE.md`.
 
-## Scoring (doc §10)
-100/assessment = functional 30 + architecture 25 + code quality 15 + testing/errors 15 + docs/demo 15; 1,500 total; critical security/data-integrity failures are not waived by a high total.
-
-## External blockers
-- GitHub push / repo settings (branch protection, `production` environment reviewers): needs owner authorization.
-- Public HTTPS deployment: needs account actions on Vercel/Neon/Upstash/Render (free, no card expected; Oracle VM requires a card → excluded).
-- Evaluator approval needed if any required technology is substituted (doc §13); none substituted so far.
+## External blockers (unchanged, explicit)
+1. GitHub push/settings (branch protection, reviewers, `production` environment) — needs your authorization.
+2. Public hosting — Vercel Hobby eligibility for an employer assessment unconfirmed; no free always-on host for the persistent worker verified; no card-based options.
+3. Evaluator approval is needed if any required technology/hosting is substituted (doc §13).

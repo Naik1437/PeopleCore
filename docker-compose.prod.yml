@@ -1,0 +1,16 @@
+# Production-like override: nothing but the reverse proxy is published. Postgres/Redis/API/web/Python services are
+# reachable only on the private compose network. Same-origin web build (NEXT_PUBLIC_API_URL empty) so no CORS is needed.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile proxy up -d --build
+# Set SITE_ADDRESS=your.domain.tld in .env for automatic Let's Encrypt certificates (default `localhost` = Caddy internal CA).
+services:
+  postgres: { ports: !reset [] }
+  redis: { ports: !reset [] }
+  api: { ports: !reset [] }
+  payroll: { ports: !reset [] }
+  analytics: { ports: !reset [] }
+  web:
+    ports: !reset []
+    build:
+      args: { NEXT_PUBLIC_API_URL: "" }
+  proxy:
+    ports: ["${PROXY_HTTP_BIND:-127.0.0.1:8470}:80", "${PROXY_HTTPS_BIND:-127.0.0.1:8471}:443"]

@@ -8,6 +8,20 @@
       "when": 1795978041832,
       "tag": "0000_bouncy_mimic",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795979181327,
+      "tag": "0001_puzzling_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795979183516,
+      "tag": "0002_constraints",
+      "breakpoints": true
     }
   ]
 }

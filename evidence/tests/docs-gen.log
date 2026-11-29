@@ -1,0 +1,5 @@
+
+> @peoplecore/api@0.1.0 docs:gen
+> tsx src/gen-docs.ts
+
+wrote docs/openapi.json and postman/PeopleCore.postman_collection.json

@@ -1,0 +1,13 @@
+
+> @peoplecore/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/HANMANTHU/PeopleCore/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+   Start at  01:19:10
+   Duration  2.46s (environment 66%, setup 13%, import 10%, tests 9%, transform 1%, worker 1%)
+

@@ -11,6 +11,9 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default("http://localhost:3070"),
   PAYROLL_SERVICE_URL: z.string().url().default("http://localhost:8071"),
   ANALYTICS_SERVICE_URL: z.string().url().default("http://localhost:8070"),
+  INTERNAL_SERVICE_TOKEN: z.string().min(16, "INTERNAL_SERVICE_TOKEN must be >= 16 chars"),
+  WEBHOOK_SECRET: z.string().min(16, "WEBHOOK_SECRET must be >= 16 chars"),
+  LOGIN_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(10),
   LOG_LEVEL: z.string().default("info"),
 });
 

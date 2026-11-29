@@ -10,6 +10,9 @@ x-env: &env
   CORS_ORIGINS: ${CORS_ORIGINS}
   PAYROLL_SERVICE_URL: http://payroll:8071
   ANALYTICS_SERVICE_URL: http://analytics:8070
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+  WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+  LOGIN_RATE_LIMIT_PER_MIN: ${LOGIN_RATE_LIMIT_PER_MIN:-10}
 
 services:
   postgres:
@@ -72,6 +75,7 @@ services:
 
   payroll:
     build: { context: services/payroll }
+    environment: { APP_ENV: production, INTERNAL_SERVICE_TOKEN: "${INTERNAL_SERVICE_TOKEN}" }
     ports: ["127.0.0.1:8071:8071"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8071/health')"], interval: 10s, timeout: 3s, retries: 6 }
     mem_limit: 128m
@@ -79,6 +83,12 @@ services:
 
   analytics:
     build: { context: services/analytics }
+    environment:
+      APP_ENV: production
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     ports: ["127.0.0.1:8070:8070"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8070/health')"], interval: 10s, timeout: 3s, retries: 6 }
     mem_limit: 128m
