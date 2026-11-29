@@ -1,0 +1,22 @@
+{$SITE_ADDRESS:localhost} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	handle /api/v1/* {
+		reverse_proxy api:4070
+	}
+	handle /docs* {
+		reverse_proxy api:4070
+	}
+	handle /health {
+		reverse_proxy api:4070
+	}
+	handle {
+		reverse_proxy web:3070
+	}
+	tls internal
+}

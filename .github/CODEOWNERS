@@ -1,0 +1,6 @@
+# Payroll rules and schema migrations require owner review (Assessment 10).
+*                                @Naik1437
+/services/payroll/               @Naik1437
+/apps/api/drizzle/               @Naik1437
+/apps/api/src/db/                @Naik1437
+/.github/                        @Naik1437

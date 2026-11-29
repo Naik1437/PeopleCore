@@ -1,0 +1,111 @@
+# PeopleCore stack. Project name + ports are isolated from other local projects.
+# Ports: web 3070, api 4070, analytics 8070, payroll 8071, postgres 5470, redis 6370, proxy 8470/8471
+name: peoplecore
+
+x-env: &env
+  NODE_ENV: ${NODE_ENV:-production}
+  DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+  CORS_ORIGINS: ${CORS_ORIGINS}
+  PAYROLL_SERVICE_URL: http://payroll:8071
+  ANALYTICS_SERVICE_URL: http://analytics:8070
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports: ["127.0.0.1:5470:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 256m
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6370:6379"]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+    mem_limit: 96m
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/db/migrate.js"]
+    environment: *env
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+    mem_limit: 256m
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment: { <<: *env, PORT: "4070" }
+    ports: ["127.0.0.1:4070:4070"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4070/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    mem_limit: 256m
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/worker.js"]
+    environment: *env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    mem_limit: 192m
+    restart: unless-stopped
+
+  payroll:
+    build: { context: services/payroll }
+    ports: ["127.0.0.1:8071:8071"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8071/health')"], interval: 10s, timeout: 3s, retries: 6 }
+    mem_limit: 128m
+    restart: unless-stopped
+
+  analytics:
+    build: { context: services/analytics }
+    ports: ["127.0.0.1:8070:8070"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8070/health')"], interval: 10s, timeout: 3s, retries: 6 }
+    mem_limit: 128m
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:4070}" }
+    ports: ["127.0.0.1:3070:3070"]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3070/api/health"], interval: 10s, timeout: 3s, retries: 6 }
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # Reverse proxy + HTTPS (Caddy internal CA locally; automatic Let's Encrypt when a real domain is set)
+  proxy:
+    image: caddy:2-alpine
+    profiles: ["proxy"]
+    ports: ["127.0.0.1:8470:80", "127.0.0.1:8471:443"]
+    volumes: ["./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddydata:/data"]
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS:-localhost}" }
+    depends_on: [web, api]
+    mem_limit: 64m
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:

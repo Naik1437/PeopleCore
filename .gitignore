@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+__pycache__/
+.pytest_cache/
+.venv/
+backups/*.dump*
+backups/*.enc
+.vercel/
+# original assessment material is kept local; do not publish without authorization
+project 7.docx
+.venv-py/
