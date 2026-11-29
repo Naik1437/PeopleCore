@@ -15,3 +15,4 @@ backups/*.enc
 # original assessment material is kept local; do not publish without authorization
 project 7.docx
 .venv-py/
+*.tsbuildinfo
