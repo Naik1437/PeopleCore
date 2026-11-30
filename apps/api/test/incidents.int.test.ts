@@ -1,6 +1,6 @@
 // Reproducible incident drills (see docs/incidents/INCIDENT_RUNBOOK.md). Each drill: reproduce → detect → fix → regression.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { api, app, as, cfg, closeAll, db, makeEmployee, request, resetPayrollMonth } from "./helpers.js";
+import { api, app, as, cfg, closeAll, db, makeEmployee, request, resetPayrollMonth, cleanupTestData } from "./helpers.js";
 import { q, q1, sql } from "../src/lib/sql.js";
 import { calculateBatch, type EngineItem } from "../src/lib/payroll-client.js";
 import { addOutbox } from "../src/lib/outbox.js";
@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import { appWith } from "./helpers.js";
 
 const MONTHS = [7, 8];
-beforeAll(async () => { for (const m of MONTHS) await resetPayrollMonth(2025, m); });
+beforeAll(async () => { await cleanupTestData(); for (const m of MONTHS) await resetPayrollMonth(2025, m); });
 afterAll(async () => { for (const m of MONTHS) await resetPayrollMonth(2025, m); await db.execute(sql`delete from outbox where recipient like 'it-%'`); await db.execute(sql`delete from job_failures where queue = 'it-incident'`); await closeAll(); });
 const payroll = async () => as("payroll");
 const run = async (m: number) => request(app).post(api("/payroll/runs")).set("authorization", await payroll()).send({ year: 2025, month: m });

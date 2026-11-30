@@ -82,5 +82,6 @@ export async function resetPayrollMonth(year: number, month: number) {
   await db.execute(sql`delete from payroll_runs where period_id = ${id}`);
   await db.execute(sql`delete from payroll_periods where id = ${id}`);
 }
-export const closeAll = async () => { await pool.end(); redis.disconnect(); };
+/** Each test file removes its throw-away fixtures so later files (e.g. payroll runs) never see them. */
+export const closeAll = async () => { await cleanupTestData(); await pool.end(); redis.disconnect(); };
 export { request };

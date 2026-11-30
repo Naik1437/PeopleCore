@@ -27,6 +27,8 @@ jobs:
       SEED_PASSWORD: ci-only-seed-password
       INTERNAL_SERVICE_TOKEN: ci-only-internal-token-0123456789
       WEBHOOK_SECRET: ci-only-webhook-secret-0123456789
+      APP_DB_PASSWORD: ci-only-app-db-password-0123
+      ANALYTICS_DB_PASSWORD: ci-only-analytics-db-pass-0123
       PAYROLL_SERVICE_URL: http://127.0.0.1:8071
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +48,8 @@ jobs:
         run: |
           npm run db:migrate
           npm run db:migrate
+          npm run db:roles   # least-privilege runtime roles (CI-only passwords)
+          npm run db:roles
           npm run db:seed
           cd apps/api && npx drizzle-kit check
       - run: npm test

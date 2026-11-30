@@ -64,7 +64,7 @@ if (!extended) {
     const name = `${first[rnd(first.length)]} ${last[rnd(last.length)]}`;
     const d = depts[rnd(depts.length)];
     const hireOffsetDays = rnd(540) + 20; // spread hires across ~18 months
-    const hire = addDays(today, -hireOffsetDays);
+    const hire = addDays(today, -hireOffsetDays) < "2025-06-01" ? "2025-06-01" : addDays(today, -hireOffsetDays); // floor keeps history reproducible regardless of run date
     const terminated = [12, 23, 37].includes(i);
     await db.execute(sql`insert into employees (code, full_name, email, department_id, manager_id, status, hire_date, terminated_at, job_title)
       values (${code}, ${name}, ${`${code.toLowerCase()}@peoplecore.test`}, ${d}, ${d === D.eng ? ids.manager : null}, ${terminated ? "terminated" : "active"}::employee_status, ${hire}, ${terminated ? addDays(today, -(10 + rnd(120))) : null}, ${["Analyst", "Engineer", "Associate", "Specialist"][rnd(4)]})`);

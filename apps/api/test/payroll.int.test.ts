@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { api, app, appWith, as, closeAll, db, empId, makeEmployee, request, resetPayrollMonth, roles } from "./helpers.js";
+import { api, app, appWith, as, closeAll, db, empId, makeEmployee, request, resetPayrollMonth, roles, cleanupTestData } from "./helpers.js";
 import { q, sql } from "../src/lib/sql.js";
 import { exportPayroll } from "../src/jobs/handlers.js";
 
@@ -7,7 +7,7 @@ afterAll(async () => { for (const m of [2, 3, 4, 5, 6]) await resetPayrollMonth(
 const run = (token: string, year: number, month: number, key?: string, a = app) => { const r = request(a).post(api("/payroll/runs")).set("authorization", token); if (key) r.set("idempotency-key", key); return r.send({ year, month }); };
 const counts = async (year: number, month: number) => (await q<{ runs: number; slips: number; pays: number }>(db, sql`select (select count(*)::int from payroll_runs r join payroll_periods p on p.id = r.period_id where p.year = ${year} and p.month = ${month}) as runs, (select count(*)::int from payslips s join payroll_periods p on p.id = s.period_id where p.year = ${year} and p.month = ${month}) as slips, (select count(*)::int from payments y join payslips s on s.id = y.payslip_id join payroll_periods p on p.id = s.period_id where p.year = ${year} and p.month = ${month}) as pays`))[0];
 
-beforeAll(async () => { for (const m of [2, 3, 4, 5, 6]) await resetPayrollMonth(2025, m); });
+beforeAll(async () => { await cleanupTestData(); for (const m of [2, 3, 4, 5, 6]) await resetPayrollMonth(2025, m); });
 
 describe("authorization", () => {
   it("only payroll specialist / administrator can run, list, view or export payroll", async () => {
