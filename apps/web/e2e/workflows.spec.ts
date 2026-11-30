@@ -22,7 +22,7 @@ test.describe("role-based navigation and landing", () => {
     await page.getByLabel("Email").fill(users.employee);
     await page.getByLabel("Password").fill("definitely-wrong");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(notice(page)).toContainText(/session has expired|Invalid/i);
+    await expect(notice(page)).toContainText("Invalid email or password.");
     await page.goto("/app/payroll");
     await expect(page).toHaveURL(/\/$/);
   });
