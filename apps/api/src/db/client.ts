@@ -8,7 +8,7 @@ pg.types.setTypeParser(1082, (v) => v);
 pg.types.setTypeParser(1083, (v) => v);
 
 export function createDb(url: string) {
-  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000 });
+  const pool = new pg.Pool({ connectionString: url, max: Number(process.env.PG_POOL_MAX ?? 10), connectionTimeoutMillis: 5000 });
   return { pool, db: drizzle(pool, { schema: { ...schema, ...business } }) };
 }
 export type Db = ReturnType<typeof createDb>["db"];

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+backups/
+evidence/
+*.docx
+node_modules/
+.venv-py/
+.git/
+*.dump*
+*.enc

@@ -22,7 +22,7 @@ export async function sendViaSandbox(m: OutMessage): Promise<{ providerRef: stri
     const r = await fetch(`${api}/api/v1/search?query=${encodeURIComponent(`message-id:${id.slice(1, -1)}`)}`, { signal: AbortSignal.timeout(5000) });
     if (r.ok && ((await r.json()) as { messages_count?: number }).messages_count) return { providerRef: id };
   }
-  const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 1025), secure: false, ignoreTLS: true, connectionTimeout: 5000, socketTimeout: 10_000 });
+  const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 1025), secure: process.env.SMTP_SECURE === "true", ignoreTLS: !process.env.SMTP_USER, ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } } : {}), connectionTimeout: 5000, socketTimeout: 10_000 });
   const base = { from: "PeopleCore Sandbox <noreply@peoplecore.test>", to: m.recipient, subject: m.subject, text: m.body, messageId: id, headers: { "X-Idempotency-Key": createHash("sha256").update(m.idempotencyKey).digest("hex"), "X-PeopleCore-Sandbox": "synthetic" } };
   if (m.kind === "calendar") {
     const uid = id.slice(1, -1);
