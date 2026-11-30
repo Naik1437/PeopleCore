@@ -1,38 +1,32 @@
-# Vercel deployment preparation (nothing is deployed; stopped before provisioning)
+# Vercel Services + Daemon deployment (prepared; NOT deployed)
 
-Checked 2026-11-30. Vercel CLI works via `npx vercel` (authenticated as the personal account; five unrelated projects exist — `edusphere`, `clientsphere`, `marketsphere`, `marketsphere-api`, `marketsphere-python-engine` — and are **not touched**: use new names `peoplecore-*` and never run `vercel link` in an existing project folder).
+Corrects the earlier "no worker host" conclusion: Vercel Daemons (public beta, 2026-10-15) run persistent workers such as BullMQ from a Dockerfile. Hobby includes **5 h Active CPU and 420 GB-hrs provisioned memory per month** for daemons (pricing page); no HTTP, no persistent disk; hard caps on Hobby (no overage purchases). An idle BullMQ worker should fit, but this is unproven until deployed.
 
-## Compatibility
-| Component | Vercel fit | Prepared |
-|---|---|---|
-| Next.js web | native | `apps/web/vercel.json` (root dir `apps/web`, installs from monorepo root) |
-| Express API | function (request/response) | `apps/api/api/index.ts` + `apps/api/vercel.json` (rewrite all → `/api`); set `PG_POOL_MAX=3` |
-| FastAPI payroll / analytics | Vercel Python (zero-config `app/main.py`, `requirements.txt`) | `services/*/vercel.json`; two separate projects |
-| BullMQ **worker** | **not possible** (no long-lived process) | – |
-| PostgreSQL | external: Neon Free (1 GB, scale-to-zero) | `npm run db:migrate && npm run db:roles` against Neon owner URL |
-| Redis | external: Upstash Free (500K cmds/month; BullMQ *Queue.add* from the API is cheap, a polling worker is not) | `rediss://` supported |
-| Email sandbox | hosted free SMTP sandbox (Ethereal or Mailtrap free) via `SMTP_HOST/PORT/USER/PASS/SECURE`; Mailpit itself needs a host | adapter supports auth; dedupe-by-API only works with Mailpit |
+## Prepared in this branch (`deploy/vercel-services`)
+- `vercel.json`: services `web` (Next.js), `api` (Express, `apps/api/api/index.ts`), `payroll` and `analytics` (FastAPI, `app.main:app`), service bindings for `PAYROLL_SERVICE_URL`/`ANALYTICS_SERVICE_URL`, same-origin rewrites (`/api/v1`, `/health`, `/ready`, `/docs` → api; rest → web), and daemon `worker` (`apps/api/Dockerfile`, `node dist/worker.js`, 1 instance in iad1). Modelled on the ClientSphere/MarketSphere service configs.
+- Analytics prefers `ANALYTICS_DATABASE_URL` (least-privilege role) over `DATABASE_URL`; sweep interval configurable (`SWEEP_EVERY_MS`, use 300000 on Upstash free).
+- Free SMTP sandbox: Ethereal (`nodemailer.createTestAccount()`; no signup) via `SMTP_HOST/PORT/USER/PASS`; adapter supports auth.
+- Empty Vercel project `peoplecore` created and linked locally (nothing deployed; `.vercel/` and `.env.local` are git-ignored and never uploaded).
 
-## Blockers (mandatory services that cannot be hosted genuinely at ₹0 today) — STOP
-1. **Persistent worker:** no verified ₹0 always-on host. Koyeb and Oracle require a card; Render free sleeps and has no workers; Northflank/Hostless free tiers look possible but are **unverified third-party claims** — confirm on their official pricing pages and that no card is needed. Serverless cron is not equivalent (Hobby cron: once/day).
-2. **Vercel Hobby eligibility:** Hobby is personal/non-commercial; no official ruling covers an employer assessment → owner/evaluator must confirm.
-3. **Governance:** branch protection/approvals are plan-blocked (403); the deploy job stays a placeholder until a protected `production` environment is possible. Nothing here changes repo visibility or protection.
-4. Account actions (Neon/Upstash sign-up, Marketplace terms, SMTP sandbox credentials) require the owner in a browser; secrets are entered with `vercel env add` (prompted, never from files).
+## Provisioning status
+| Resource | Result |
+|---|---|
+| Neon (Marketplace) | **BLOCKED**: the team has not accepted Neon's marketplace legal terms. `vercel integration accept-terms neon` (or the browser link) is a legal acceptance that only the account owner should give |
+| Redis (Upstash Marketplace) | **BLOCKED**: Vercel reports *no free plan available for this team — the free tier is already in use* (the `marketsphere-redis` resource). Only a paid plan is offered, which is out of scope. Existing resources (`marketsphere-redis`, `clientsphere-redis`) were not touched or reused |
+| Free SMTP sandbox | feasible (Ethereal), not yet provisioned |
+| Hobby eligibility | personal/non-commercial wording unresolved for an employer assessment (no explicit clause found on the pricing page) |
+| GitHub | repo has branch protection: changes go through a PR; nothing is pushed to `main`; the PR needs the required approval/checks |
 
-## Commands (run only after the blockers above are cleared)
+## Owner decisions needed
+1. Accept Neon terms (`npx vercel integration accept-terms neon`) — or choose another free Postgres.
+2. Redis at ₹0: either approve a key-prefixed share of the existing free Upstash DB (affects another project's quota), or create a standalone free Redis (Upstash console or Redis Cloud free) and give its `rediss://` URL.
+3. Confirm Hobby use is acceptable.
+
+## Commands once unblocked
 ```bash
-# 0. never upload secrets: .vercelignore excludes .env*, backups/, evidence/, *.docx
-# 1. database (owner URL typed into the shell, not stored)
-DATABASE_URL='<neon owner url>' APP_DB_PASSWORD='<16+ chars>' ANALYTICS_DB_PASSWORD='<16+ chars>' npm run db:migrate && npm run db:roles
-# 2. Python services (new projects)
-cd services/payroll   && npx vercel link --yes --project peoplecore-payroll   && npx vercel env add INTERNAL_SERVICE_TOKEN production && npx vercel env add APP_ENV production && npx vercel deploy --prod
-cd ../analytics       && npx vercel link --yes --project peoplecore-analytics && npx vercel env add DATABASE_URL production   # peoplecore_analytics role URL
-                         npx vercel env add INTERNAL_SERVICE_TOKEN production && npx vercel env add APP_ENV production && npx vercel deploy --prod
-# 3. API
-cd ../../apps/api     && npx vercel link --yes --project peoplecore-api
-for v in DATABASE_URL REDIS_URL JWT_ACCESS_SECRET INTERNAL_SERVICE_TOKEN WEBHOOK_SECRET CORS_ORIGINS PAYROLL_SERVICE_URL ANALYTICS_SERVICE_URL PG_POOL_MAX NODE_ENV; do npx vercel env add $v production; done   # DATABASE_URL = peoplecore_app role
-npx vercel deploy --prod
-# 4. Web (NEXT_PUBLIC_API_URL must be set before the build)
-cd ../web             && npx vercel link --yes --project peoplecore-web && npx vercel env add NEXT_PUBLIC_API_URL production && npx vercel deploy --prod
+npx vercel integration add neon --name peoplecore-db          # then: npx vercel env pull (never commit it)
+DATABASE_URL='<owner url>' APP_DB_PASSWORD=... ANALYTICS_DB_PASSWORD=... npm run db:migrate && npm run db:roles
+for v in REDIS_URL JWT_ACCESS_SECRET INTERNAL_SERVICE_TOKEN WEBHOOK_SECRET APP_ENV SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS SWEEP_EVERY_MS PG_POOL_MAX NEXT_PUBLIC_API_URL; do npx vercel env add $v production; done
+# DATABASE_URL = peoplecore_app role URL; ANALYTICS_DATABASE_URL = peoplecore_analytics role URL
+npx vercel deploy --prod      # then verify /health, login, payroll run, outbox sent via the daemon
 ```
-Set the API's `CORS_ORIGINS` to the web URL. Worker: host the existing `apps/api/Dockerfile` (`node dist/worker.js`) on a verified ₹0 always-on host with `DATABASE_URL`, `REDIS_URL`, SMTP vars — until one exists, deployed behaviour has **no background processing** and must not be described as equivalent.

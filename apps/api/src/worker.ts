@@ -66,7 +66,7 @@ setInterval(async () => { if (worker.isRunning() && (await connection.ping().cat
 beat();
 
 // Scheduled processing (idempotent upserts survive restarts).
-await queue.upsertJobScheduler("outbox-sweep", { every: 60_000 }, { name: "outbox.sweep", data: { minAgeSeconds: 30 } });
+await queue.upsertJobScheduler("outbox-sweep", { every: Number(process.env.SWEEP_EVERY_MS ?? 60_000) }, { name: "outbox.sweep", data: { minAgeSeconds: 30 } });
 await queue.upsertJobScheduler("attendance-autoclose", { every: 60 * 60_000 }, { name: "attendance.autoclose", data: {} });
 
 async function shutdown() {

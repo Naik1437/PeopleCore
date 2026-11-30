@@ -9,7 +9,7 @@ from psycopg.rows import dict_row
 
 class Repo:
     def __init__(self, dsn: str | None = None):
-        self.dsn = dsn or os.environ["DATABASE_URL"]
+        self.dsn = dsn or os.environ.get("ANALYTICS_DATABASE_URL") or os.environ["DATABASE_URL"]  # least-privilege role URL when set
 
     def _q(self, sql: str, params: tuple | dict = ()) -> list[dict]:
         with psycopg.connect(self.dsn, row_factory=dict_row, options="-c default_transaction_read_only=on", connect_timeout=5) as conn:
