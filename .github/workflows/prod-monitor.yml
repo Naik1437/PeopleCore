@@ -65,11 +65,17 @@ jobs:
           code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "${{ vars.PRODUCTION_URL }}/__monitor_selftest_missing" || true)
           [ "$code" != "200" ] || { echo "selftest probe unexpectedly healthy"; exit 1; }
           echo "simulated failing probe returned HTTP $code"
-          bash scripts/ops/notify.sh open monitor-selftest "MONITOR SELFTEST (safe to ignore)" "Simulated failure to verify alerting. Run ${GITHUB_RUN_ID}"
-          n=$(gh issue list --label monitor-selftest --state open --json number -q 'length'); [ "$n" -ge 1 ] || { echo "::error::notification issue was not created"; exit 1; }
-          echo "NOTIFICATION VERIFIED: $n open selftest issue(s)"
+          out=$(bash scripts/ops/notify.sh open monitor-selftest "MONITOR SELFTEST (safe to ignore)" "Simulated failure to verify alerting. Run ${GITHUB_RUN_ID}")
+          echo "$out"
+          n=$(echo "$out" | grep -oE '[0-9]+$' | tail -1)
+          echo "$n" > /tmp/selftest_issue
+          state=$(gh issue view "$n" --json state -q .state)
+          [ "$state" = "OPEN" ] || { echo "::error::notification issue #$n is $state, expected OPEN"; exit 1; }
+          echo "NOTIFICATION VERIFIED: issue #$n is OPEN"
       - name: Simulated recovery -> issue closed
         run: |
+          n=$(cat /tmp/selftest_issue)
           bash scripts/ops/notify.sh close monitor-selftest "Simulated recovery (selftest run ${GITHUB_RUN_ID})"
-          n=$(gh issue list --label monitor-selftest --state open --json number -q 'length'); [ "$n" = "0" ] || { echo "::error::issue not closed"; exit 1; }
-          echo "RECOVERY VERIFIED: no open selftest issues"
+          state=$(gh issue view "$n" --json state -q .state)
+          [ "$state" = "CLOSED" ] || { echo "::error::issue #$n is $state, expected CLOSED"; exit 1; }
+          echo "RECOVERY VERIFIED: issue #$n is CLOSED"

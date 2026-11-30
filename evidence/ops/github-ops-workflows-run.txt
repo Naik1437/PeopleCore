@@ -32,3 +32,13 @@ payslip invariant violations=0
 RESTORE VERIFIED
 stable hashes compared: 28; volatile (changed during dump, excluded): 
 == Production monitor 46404686621: failure
+^[[36;1mecho "NOTIFICATION VERIFIED: $n open selftest issue(s)"^[[0m
+^[[36;1mecho "simulated failing probe returned HTTP $code"^[[0m
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   HSTS
+OK   swagger docs (200)
+OK   web home (200)
+opened #2
+simulated failing probe returned HTTP 404
+SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
