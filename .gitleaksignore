@@ -1,0 +1,4 @@
+# Historic synthetic TEST fixtures in commit f69de85 (CI-only literals, removed in a69f8c6); reviewed 2026-11-30, see evidence/security/
+f69de85cecb8d39df8779943d342d577568def73:apps/api/test/helpers.ts:generic-api-key:45
+f69de85cecb8d39df8779943d342d577568def73:services/analytics/tests/test_analytics.py:generic-api-key:103
+f69de85cecb8d39df8779943d342d577568def73:services/analytics/tests/test_analytics.py:generic-api-key:105

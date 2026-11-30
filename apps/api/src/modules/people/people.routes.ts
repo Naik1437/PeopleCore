@@ -14,8 +14,8 @@ export function performanceRouter(db: Db) {
 
   r.post("/performance/reviews", async (req, res) => {
     const a = me(req);
+    if (a.role !== "manager" && !isHr(a.role)) throw new HttpError(403, "FORBIDDEN", "Only managers or HR can write reviews"); // authorize before validating
     const b = create.parse(req.body);
-    if (a.role !== "manager" && !isHr(a.role)) throw new HttpError(403, "FORBIDDEN", "Only managers or HR can write reviews");
     if (b.employeeId === a.employeeId) throw new HttpError(403, "SELF_REVIEW", "You cannot review yourself");
     if (!isHr(a.role) && !(await isDirectManagerOf(db, a.employeeId, b.employeeId))) throw new HttpError(404, "NOT_FOUND", "Employee not found");
     try {

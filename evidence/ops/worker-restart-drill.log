@@ -1,0 +1,16 @@
+1) insert a pending outbox row and a STALE claim (dead worker claimed it 10 minutes ago)
+2) Redis outage: stop redis for 8s while the API keeps serving
+ Container peoplecore-redis-1 Stopping 
+ Container peoplecore-redis-1 Stopped 
+   API during outage: /health=200 /ready=503 (readiness must report not-ready)
+ Container peoplecore-redis-1 Starting 
+ Container peoplecore-redis-1 Started 
+   after recovery: /ready=200
+3) worker restart
+ Container peoplecore-worker-1 Restarting 
+ Container peoplecore-worker-1 Started 
+   worker health: healthy
+4) trigger the scheduled sweep path; stale claim must be recovered and delivered through the SMTP sandbox
+   outbox status: sent ; provider_ref: <02368da652327ac7aa52dfe34ecd1942@peoplecore.test>
+   sandbox mailbox contains it: 1 message(s)
+DRILL PASSED

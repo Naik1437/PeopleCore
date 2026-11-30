@@ -9,7 +9,7 @@ C = list(rows[0].keys())
 ID, ASM, SEC, TXT, STATUS, LIM = C[0], C[1], C[3], C[4], C[10], C[11]
 EV = {
     "A01": "apps/web/e2e/workflows.spec.ts (17 Playwright, HTTP+HTTPS), apps/web/src/**/*.test.tsx (24 RTL), evidence/screenshots/",
-    "A02": "apps/api/test/*.int.test.ts (201 API tests), postman/ + evidence/tests/newman-postman.log",
+    "A02": "apps/api/test/*.int.test.ts (220+ API tests), postman/ + evidence/tests/newman-postman.log",
     "A03": "apps/api/drizzle/0000-0002 (applied), schema.business.ts, ARCHITECTURE.md ER diagram, rbac/leave/payroll integration tests",
     "A04": "apps/api/test/rbac.int.test.ts, remediation.int.test.ts (privilege escalation, DB roles, token revocation), people.int.test.ts, incidents.int.test.ts (Incident 4), docs/SECURITY.md",
     "A05": "services/payroll/tests (22 pytest), benchmark.py -> evidence/benchmarks/payroll-benchmark.json, docs/PAYROLL_ENGINE.md",
@@ -18,7 +18,7 @@ EV = {
     "A08": "apps/api/test/jobs.int.test.ts, payroll.int.test.ts (export), docs/INTEGRATIONS.md (all providers MOCK)",
     "A09": "docker-compose.yml, docker-compose.prod.yml, Dockerfiles; compose health verified locally",
     "A10": "CONTRIBUTING.md, .github/CODEOWNERS, pull_request_template.md, CHANGELOG.md (enforcement needs GitHub)",
-    "A11": ".github/workflows/ci.yml (authored; never run on GitHub)",
+    "A11": ".github/workflows/ci.yml (green GitHub Actions runs; deploy step is a placeholder)",
     "A12": "services/payroll/tests, apps/api/test/dates|leave|attendance|payroll|rbac tests",
     "A13": "docs/openapi.json, postman/PeopleCore.postman_collection.json, evidence/tests/newman-postman.log, rbac route-contract test",
     "A14": "scripts/backup.sh, restore-verify.sh, deploy.sh, docker-compose.prod.yml, evidence/e2e/playwright-https-proxy-results.json",
@@ -35,7 +35,7 @@ def put(r, s, note):
 
 obj = {
     ("A02", "roles"): (I, "Roles are assigned at account creation and enforced by RBAC; no role-change endpoint (limitation)."),
-    ("A08", "email/calendar"): (V, "MOCK provider with real outbox/retry/idempotency/webhook verification; tested. Not a production integration."),
+    ("A08", "email/calendar"): (I, "Real SMTP + ICS to a local SANDBOX (Mailpit, synthetic recipients only) with outbox/claim-fencing/retry/idempotency/atomic webhook; tested (reliability.int.test.ts, worker-restart drill). NOT a production provider; evaluator acceptance still required."),
     ("A08", "secure document storage"): (V, "Private access-controlled API; storage backend is Postgres bytea (mock of object storage); no app-level encryption."),
     ("A08", "mock payroll/bank-file export"): (V, "MOCK labelled CSV; idempotent; no real instruction."),
     ("A09", "secure configuration"): (V, "Env validation tested; prod override publishes only the proxy; placeholder-secret refusal in deploy.sh. Local only."),
@@ -52,11 +52,11 @@ obj = {
     ("A14", "restore verification"): (V, "scripts/restore-verify.sh run locally into a scratch DB with row-count check."),
     ("A14", "monitoring"): (I, "/health, /ready, /metrics and structured logs; no hosted monitoring/alerting."),
     ("A14", "retention policies"): (I, "BACKUP_KEEP rotation (7 newest); no formal retention policy document beyond that."),
-    ("A11", "payroll calculation tests"): (I, "CI job defined; not run on GitHub. Tests pass locally."),
-    ("A11", "API tests"): (I, "CI job defined (starts payroll engine); not run on GitHub. Tests pass locally."),
-    ("A11", "security scans"): (I, "npm audit, pip-audit, gitleaks jobs defined; never executed."),
-    ("A11", "Docker builds"): (I, "CI docker job + stack smoke test defined; builds verified locally only."),
-    ("A11", "migration validation"): (I, "CI applies migrations twice + drizzle-kit check; verified locally, CI unrun."),
+    ("A11", "payroll calculation tests"): (V, "Runs in CI (python jobs: 22 payroll tests) - GitHub Actions run 46356993457 (success) on a69f8c6"),
+    ("A11", "API tests"): (V, "Runs in CI (201 API tests at a69f8c6) - GitHub Actions run 46356993457 (success) on a69f8c6"),
+    ("A11", "security scans"): (V, "npm audit / pip-audit / gitleaks execute in CI - GitHub Actions run 46356993457 (success) on a69f8c6; full-history scan added afterwards"),
+    ("A11", "Docker builds"): (V, "CI docker job + stack smoke succeeded - GitHub Actions run 46356993457 (success) on a69f8c6"),
+    ("A11", "migration validation"): (V, "CI applies migrations + roles twice and runs drizzle-kit check - GitHub Actions run 46356993457 (success) on a69f8c6"),
 }
 
 for r in rows:
@@ -109,7 +109,7 @@ for r in rows:
             put(r, P, "Human live-review requirement; cannot be verified by automation.")
     elif sec == "§6 Required evidence and deliverables":
         if t.startswith("Source code committed"):
-            put(r, B, "Committed locally only; GitHub push not authorized; history is short.")
+            put(r, I, "Pushed to private GitHub repo Naik1437/PeopleCore; short single-author history, no PR review.")
         elif t.startswith("Assessment-specific README"):
             put(r, I, "Documentation in README.md / ASSESSMENT_MATRIX.md / docs/. " + ev)
         elif t.startswith("Automated test files"):
@@ -157,14 +157,14 @@ G = {
     45: (I, "Typed modules, lint, tracked migrations, documented config."),
     46: (I, "Structured logs, request IDs, health checks, basic Prometheus metrics; no alerting."),
     47: (V, "Constraints, transactions, state machine, audit history, backup/restore verified locally."),
-    48: (B, "No GitHub repository: push not authorized."),
+    48: (I, "Repository exists and is pushed (private): github.com/Naik1437/PeopleCore."),
     49: (B, "No live URL: public hosting unresolved."),
     50: (I, "README covers prerequisites, env, migrations, seed, run, test, deploy."),
     51: (I, "ARCHITECTURE.md: service flow + mermaid ER + data ownership."),
     52: (V, "docs/openapi.json + Postman collection (Newman run)."),
     53: (I, "Test suites + logs exist; no coverage-percentage report generated."),
     54: (V, "Dockerfiles + compose (dev + prod override) built and healthy."),
-    55: (I, "ci.yml authored (YAML valid); never run on GitHub."),
+    55: (V, "ci.yml runs on GitHub; green run 46356993457 (a69f8c6); later pushes re-run it."),
     56: (I, "Local HTTPS + backup/restore evidence only; no public domain/HTTPS evidence."),
     57: (P, "No demo recording yet; limitations documented in docs/KNOWN_LIMITATIONS.md."),
     58: (P, "Live-review explanation: human task."),

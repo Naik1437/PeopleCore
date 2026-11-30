@@ -1,0 +1,5 @@
+run A digest: 18b024dc074a373f249dc15da849bea1
+run B digest: 18b024dc074a373f249dc15da849bea1
+after interrupted seed: extended employees = 0 (expect 0, rolled back)
+recovered digest:  18b024dc074a373f249dc15da849bea1
+seed deterministic and recoverable after interruption

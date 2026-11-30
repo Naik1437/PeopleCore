@@ -70,5 +70,7 @@ export const jobFailures = pgTable("job_failures", {
   error: text("error").notNull(),
   payload: jsonb("payload"),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  retryRequestedAt: timestamp("retry_requested_at", { withTimezone: true }),
+  retryEnqueuedAt: timestamp("retry_enqueued_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

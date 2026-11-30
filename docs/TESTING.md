@@ -1,16 +1,18 @@
-# Testing (commands and latest local results — 2026-11-30)
+# Testing (commands and latest local results — final-verification repair run)
 
-Prerequisites: `docker compose up -d` (stack healthy), `npm run db:migrate && npm run db:seed`. One command: `bash scripts/verify-all.sh` (raw logs in `evidence/tests/`).
+Prerequisites: `docker compose up -d` (stack healthy incl. the SMTP sandbox), `npm run db:migrate && npm run db:roles && npm run db:seed`. One command: `bash scripts/verify-all.sh` (raw logs in `evidence/tests/`).
 
 | Framework | Command | Result | Scope |
 |---|---|---|---|
-| Vitest + Supertest (API) | `npm test -w apps/api` | **201 passed / 0 failed / 0 skipped** (11 files) | unit (dates, DST, leap year, overnight, rules, config), RBAC matrix + 61-route contract, leave (overlap, balances, approval chain, concurrent approvals), attendance + corrections, payroll (exact totals, concurrency, idempotency, outage), documents, performance, jobs/webhook/outbox, 5 incident drills — against real Postgres, Redis and the Python engine |
-| Vitest + React Testing Library (web) | `npm test -w apps/web` | **24 passed** | login, validation, safe errors, role navigation, leave form, query states, money formatting |
-| pytest + HTTPX/TestClient (payroll) | `cd services/payroll && pytest` | **22 passed** | rounding modes, ties, floats rejected, validation, token, determinism |
-| pytest (analytics) | `cd services/analytics && pytest` | **20 passed** | formulae, validation (422), token, benchmark |
-| Playwright (live stack) | `cd apps/web && npx playwright test` | **17 passed** (+11 screenshot captures) over HTTP :3070 **and** over HTTPS via proxy | five roles, leave workflow across two users, attendance, payroll twice, salary privacy, HR lifecycle, analytics, performance, documents, admin, mobile viewport |
-| Newman (Postman collection) | `npx newman run postman/PeopleCore.postman_collection.json …` | 60 requests, 0 failures | the collection executes; asserts only "no 5xx" (not full functional coverage) |
-| Lint / typecheck / build | `npm run lint`, `npm run typecheck`, `npm run build` | clean | ESLint, tsc (API + web), Next build (14 routes) |
-| Benchmark | `python services/payroll/benchmark.py` | 10,000 payslips ≈ 0.4 s (≈24k/s), identity + determinism hold | `evidence/benchmarks/` |
+| Vitest + Supertest (API) | `npm test -w apps/api` | **214 passed / 0 failed / 0 skipped** (13 files) | dates incl. DST gap/overlap, RBAC + 61-route contract, leave, attendance, payroll (exact totals, concurrency, outage, versioned snapshot), documents, performance, jobs/webhook/outbox, 5 incident drills, audit-remediation (F1–F14), reliability (retry intent, Redis outage, atomic webhook, claim fencing, SMTP sandbox) |
+| API coverage | `npx vitest run --coverage` (apps/api) | statements 86.6 %, branches 79.7 %, functions 79.9 %, lines 89.6 % | `evidence/tests/api-coverage.txt` |
+| Vitest + RTL (web) | `npm test -w apps/web` | **24 passed** | login, validation, safe errors, role navigation, forms |
+| pytest (payroll / analytics) | `pytest` in each service | **22 / 20 passed** (fastapi 0.165, starlette 1.10) | rounding, validation, token, reports |
+| Playwright (HTTP :3070) | `cd apps/web && npx playwright test` | **29 passed** (18 workflows incl. admin role assignment + 11 screenshots) | `evidence/e2e/playwright-results.json` |
+| Playwright (HTTPS via proxy, production override) | same with `E2E_BASE_URL=https://localhost:8471` | **18 passed** | `evidence/e2e/playwright-https-proxy-results.json` — local internal-CA TLS, **not** a public deployment |
+| Newman | `npx newman run postman/PeopleCore.postman_collection.json` | 70 requests, 129 assertions, 0 failures | strict per-operation expectations: success / forbidden(403) / placeholder-negative / 9 explicit negative tests; `evidence/tests/newman-postman.log` |
+| Operational drills | `scripts/worker-restart-drill.sh`, `scripts/seed-determinism.sh`, `scripts/backup.sh` + `restore-verify.sh` | all passed | `evidence/ops/`, `evidence/restore/` |
+| Secret scan (full history) | gitleaks docker image | 3 findings, all synthetic test literals from commit f69de85, removed in a69f8c6 | `evidence/security/gitleaks-history.json` (values redacted); `.gitleaksignore` |
+| Dependency audit | `npm audit` / `--omit=dev`, `pip-audit` | prod: 0; dev: 4 moderate (one esbuild chain in drizzle-kit, accepted); Python: none | see KNOWN_LIMITATIONS |
 
-Skipped tests: none. Failures during development (fixed, not hidden): payroll array-param bug, leave-balance provisioning for future years, test-data cleanup FK ordering, Docker web build missing `dotenv`, login rate limit vs e2e, unauthenticated-404 expectation changed to 401.
+GitHub Actions: run 46356993457 (success) validated `a69f8c6`; the run for the final repair commit is checked after push.

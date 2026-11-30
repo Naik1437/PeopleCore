@@ -73,6 +73,6 @@ describe("API spec registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
     const spec = buildOpenApi();
     expect(Object.values(spec.paths).reduce((n, p) => n + Object.keys(p).length, 0)).toBe(OPS.length);
-    expect(buildPostman().item.flatMap((g) => g.item).length).toBe(OPS.length);
+    expect(buildPostman().item.flatMap((g) => g.item).length).toBe(OPS.length + 9); // + 9 explicit negative tests
   });
 });

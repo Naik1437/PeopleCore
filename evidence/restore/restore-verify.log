@@ -1,0 +1,7 @@
+compared 28 stable hashes (tables with document bytes, payslips, users, constraint + index definitions); volatile (changed during dump, excluded):  
+  restored table:documents|71e9af0f03363c4979aba381b8eb2303
+  restored table:employees|769dac04556e5833d0e845607a0130e5
+  restored table:payslips|430f01c5df57673ab6eb0042241210e4
+  restored table:users|d49414e8ef89be3a91664044c72ba73f
+payslip invariant violations: 0
+restore verified: all stable content hashes, constraint definitions and index definitions are identical to the source at backup time

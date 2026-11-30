@@ -17,8 +17,8 @@ Each drill is an executable regression test in `apps/api/test/incidents.int.test
 
 ## 3. Attendance discrepancy (forgotten check-out)
 * **Reproduce:** open record with bogus overtime, 20 h old.
-* **Detect:** `select * from attendance_records where status in ('open','auto_closed')`; hourly job `attendance.autoclose` flags records open > 16 h as `auto_closed` (9 h assumed, no overtime).
-* **Fix:** employee files a correction → manager/HR approves → record becomes `corrected` with recomputed worked/late/overtime; payroll for the month is re-run (void + re-run if already processed).
+* **Detect:** `select * from attendance_records where status in ('open','auto_closed')`; hourly job `attendance.autoclose` flags records open > 16 h as `auto_closed` (closed at the scheduled shift end, no overtime).
+* **Fix:** employee files a correction → manager/HR approves → record becomes `corrected` with recomputed worked/late/overtime; payroll for the month is re-run (void + re-run if already processed). Auto-close closes at the real shift end with 0 overtime; a check-in made after the scheduled end stays **open** (needs a correction — no invented minutes).
 * **Prevention/regression:** payroll ignores open records (checked in the drill: 120 overtime minutes ⇒ gross `21,375.00`).
 
 ## 4. Unauthorized salary access
@@ -30,9 +30,10 @@ Each drill is an executable regression test in `apps/api/test/incidents.int.test
 ## 5. Failed scheduled job
 * **Reproduce:** mock provider fails 3× (`simulate_failures=3`) → BullMQ attempts exhausted.
 * **Detect:** `GET /admin/job-failures` (UI: Admin → Failed background jobs) or `select * from job_failures where resolved_at is null`; outbox row `status='failed'`.
-* **Fix:** `POST /admin/job-failures/{id}/retry` (administrator) re-queues; the handler is idempotent so the message is delivered exactly once (attempt 4 succeeds); a second retry ⇒ 409.
+* **Fix:** `POST /admin/job-failures/{id}/retry` (administrator) records a **durable retry intent** and enqueues; the failure is marked resolved **only when the replayed job completes** (worker `completed` event). If Redis is down the call returns 503 but the intent persists and the scheduled sweep enqueues it. A second request while a retry is pending ⇒ 409. A replay that fails again re-opens the original failure.
 * **Prevention:** retries with backoff, failure persistence, audit of recovery, monitoring query above.
 
 ## Operational checklists
 * Restore from backup: `bash scripts/restore-verify.sh backups/<file>` (restores into a scratch DB and checks counts) — production restore = same command with `-d` target changed by the operator.
-* Stuck `processing` payroll run (process died mid-run): the transaction is atomic, so no partial data exists; set status `failed` manually (`update payroll_runs set status='failed' where id=… and status='processing' and started_at < now()-interval '15 min'`) and re-run. *(No automatic stale-run reaper yet — see limitations.)*
+* Stuck `processing` payroll run (process died mid-run): **do not edit rows by hand** — the atomic transaction leaves no partial data and the run carries a lease (`PAYROLL_LEASE_SECONDS`, default 300 s) and a rotating `claim_token` fence. After the lease expires, call `POST /payroll/runs` again; the new claim supersedes the dead one (a late zombie write is rejected by the fence). A failed (engine outage) retry reuses the persisted input snapshot; void discards it.
+* Outbox rows claimed by a dead worker are re-claimed after 60 s; completion/failure writes are fenced by `claim_token`.

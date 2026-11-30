@@ -1,6 +1,6 @@
 # PeopleCore — HRMS (synthetic data only)
 
-Employee lifecycle, attendance, leave and payroll platform for an educational assessment. **All 15 assessments are implemented and verified locally; public deployment, CI runs and GitHub controls are not done (see `DEPLOYMENT_CHECKLIST.md`, `docs/KNOWN_LIMITATIONS.md`).**
+Employee lifecycle, attendance, leave and payroll platform for an educational assessment. **Implemented and verified locally and in GitHub Actions CI. Public deployment, GitHub branch protection/approvals, evaluator acceptance of the SMTP *sandbox* integration, and the human demo are NOT done — see `DEPLOYMENT_CHECKLIST.md` and `docs/KNOWN_LIMITATIONS.md`.**
 
 Docs: [ASSESSMENT_MATRIX](ASSESSMENT_MATRIX.md) · [ARCHITECTURE + ER](ARCHITECTURE.md) · [Payroll engine](docs/PAYROLL_ENGINE.md) · [Analytics](docs/ANALYTICS.md) · [Integrations (mocks)](docs/INTEGRATIONS.md) · [Security](docs/SECURITY.md) · [Incident runbook](docs/incidents/INCIDENT_RUNBOOK.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · OpenAPI `docs/openapi.json` (live at `/docs`) · Postman `postman/PeopleCore.postman_collection.json`
 
@@ -25,6 +25,7 @@ bash scripts/deploy.sh                                            # production-l
 |---|---|
 | Web | http://localhost:3070 |
 | API / Swagger / health / metrics | http://localhost:4070 · `/docs` · `/health` · `/ready` · `/metrics` |
+| SMTP sandbox UI (Mailpit, synthetic mail only) | http://localhost:8025 |
 | Payroll engine · Analytics | http://localhost:8071/health · http://localhost:8070/health (service-token protected `/v1/*`) |
 
 ### Demo accounts (synthetic; password = `SEED_PASSWORD` from your `.env`)
@@ -32,7 +33,7 @@ bash scripts/deploy.sh                                            # production-l
 
 ## Test
 ```bash
-bash scripts/verify-all.sh        # lint, typecheck, vitest (API 185 + web 24), pytest (22 + 20), benchmark, Playwright (17); logs in evidence/tests
+bash scripts/verify-all.sh        # lint, typecheck, vitest (API + web), pytest (22 + 20), benchmark, Playwright (17); logs in evidence/tests
 ```
 Individual commands and results: `docs/TESTING.md`. Regenerate API docs: `npm run docs:gen -w apps/api`.
 
@@ -41,3 +42,6 @@ Individual commands and results: `docs/TESTING.md`. Regenerate API docs: `npm ru
 
 ## Layout
 `apps/api` (Express modules: employees, attendance, leave, payroll, people[performance, documents], admin, analytics proxy; `jobs/`, `worker.ts`) · `apps/web` (Next.js App Router, TanStack Query, zod, Tailwind) · `services/payroll`, `services/analytics` (FastAPI) · `infra/caddy` · `scripts/` · `docs/` · `evidence/`.
+
+## Operational drills (evidence in `evidence/ops`, `evidence/restore`)
+`bash scripts/worker-restart-drill.sh` (Redis outage + worker restart + stale-claim recovery through the SMTP sandbox) · `bash scripts/seed-determinism.sh` (scratch DBs only) · `bash scripts/backup.sh` / `restore-verify.sh` (content-hash manifest comparison).

@@ -59,7 +59,12 @@ export async function runPayroll(deps: { db: Db; cfg: Config; queue: Queue | nul
   try {
     // 2) gather inputs (read-only)
     // Consistent snapshot: all inputs are read in ONE repeatable-read transaction so concurrent salary/leave/attendance edits cannot mix versions.
-    const items: EngineItem[] = await db.transaction(async (snap) => {
+    // A failed (not voided) attempt re-uses the versioned snapshot persisted by the earlier attempt, so retries calculate from identical inputs.
+    const saved = claim.mode === "retry" ? (await q1<{ inputsSnapshot: { version: number; workingDays: number; items: EngineItem[] } | null }>(db, sql`select inputs_snapshot from payroll_runs where id = ${claim.runId}`))?.inputsSnapshot : null;
+    const items: EngineItem[] = saved?.version === 1 ? saved.items : await db.transaction(async (snap) => {
+      // holidays + working-day denominator are part of the snapshot too
+      const holS = new Set((await q<{ date: string }>(snap, sql`select date from holidays where date between ${start} and ${end}`)).map((h) => h.date));
+      const wdS = workingDays(start, end, holS);
       const emps = await q<{ id: string; code: string; base: string }>(snap, sql`select e.id, e.code, s.base_monthly as base from employees e join employee_salaries s on s.employee_id = e.id where e.status in ('active','offboarding','terminated') and e.hire_date <= ${end} and (e.terminated_at is null or e.terminated_at >= ${start}::date) order by e.code`);
       if (emps.length === 0) throw new HttpError(409, "NO_ELIGIBLE_EMPLOYEES", "No eligible employees with salaries");
       const ids = emps.map((e) => e.id);
@@ -77,13 +82,16 @@ export async function runPayroll(deps: { db: Db; cfg: Config; queue: Queue | nul
       const unBy = new Map(unpaid.map((u) => [u.employeeId, u.d]));
       return emps.map((e) => ({
         employee_id: e.id,
-        period: { year: input.year, month: input.month, working_days: claim.period.workingDays },
+        period: { year: input.year, month: input.month, working_days: wdS },
         base_monthly: e.base,
         components: comps.filter((c) => c.employeeId === e.id).map((c) => ({ name: c.name, kind: c.kind, calc: c.calc, value: c.value })),
         overtime_minutes: otBy.get(e.id) ?? 0,
         unpaid_leave_days: unBy.get(e.id) ?? "0",
       }))
     }, { isolationLevel: "repeatable read", accessMode: "read only" });
+
+    if (!saved) await db.execute(sql`update payroll_runs set inputs_snapshot = ${JSON.stringify({ version: 1, items })}::jsonb, input_version = 1 where id = ${claim.runId} and claim_token = ${token}`);
+    if (items.length && items[0].period.working_days !== claim.period.workingDays) await db.execute(sql`update payroll_periods set working_days = ${items[0].period.working_days} where id = ${claim.period.id}`);
 
     // 3) calculate in Python (Decimal) - safe to retry, pure function
     const results = await calculateBatch(cfg.PAYROLL_SERVICE_URL, cfg.INTERNAL_SERVICE_TOKEN, items);
@@ -112,6 +120,8 @@ export async function runPayroll(deps: { db: Db; cfg: Config; queue: Queue | nul
     const msg = e instanceof HttpError ? e.message : "Unexpected error during payroll processing";
     logger.error({ runId: claim.runId, err: (e as Error).message }, "payroll run failed");
     await fail(msg);
+    // Wrong inputs (engine 422) must not be frozen: discard the snapshot so a corrected retry re-reads them. Infrastructure failures keep it.
+    if (e instanceof HttpError && e.status === 422) await db.execute(sql`update payroll_runs set inputs_snapshot = null where id = ${claim.runId} and claim_token = ${token}`);
     if (e instanceof HttpError) throw e;
     throw new HttpError(500, "PAYROLL_FAILED", "Payroll run failed and can be retried");
   }

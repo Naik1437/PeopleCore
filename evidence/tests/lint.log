@@ -7,16 +7,6 @@
 > eslint src test
 
 
-C:\Users\HANMANTHU\PeopleCore\apps\api\src\apiSpec.ts
-  83:125  error  Unnecessary escape character: \d  no-useless-escape
-  83:127  error  Unnecessary escape character: \d  no-useless-escape
+> @peoplecore/web@0.1.0 lint
+> eslint src
 
-✖ 2 problems (2 errors, 0 warnings)
-
-npm error Lifecycle script `lint` failed with error:
-npm error code 1
-npm error path C:\Users\HANMANTHU\PeopleCore\apps\api
-npm error workspace @peoplecore/api@0.1.0
-npm error location C:\Users\HANMANTHU\PeopleCore\apps\api
-npm error command failed
-npm error command C:\WINDOWS\system32\cmd.exe /d /s /c eslint src test

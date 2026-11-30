@@ -1,4 +1,7 @@
-# Integrations (Assessment 08) — **all providers are MOCKS**
+# Integrations (Assessment 08)
+
+> **Update:** email/calendar now use real SMTP (+ ICS invitations) against a local **sandbox** (Mailpit; accepts only synthetic `@peoplecore.test`, never relays, idempotent by Message-ID via the sandbox search API). It is a sandbox, not a production provider; the bank export remains a permitted **mock**. Evaluator acceptance of the sandbox is still required. Adapter: `apps/api/src/jobs/provider.ts`; tests: `reliability.int.test.ts`; drill: `scripts/worker-restart-drill.sh`.
+
 
 Nothing in PeopleCore contacts a real mail, calendar, storage or banking provider, and no real payroll or banking instruction can be produced. These are labelled in the UI, the CSV and the database.
 

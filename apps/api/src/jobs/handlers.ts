@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { providerMode, sendViaSandbox } from "./provider.js";
 import type { Db } from "../db/client.js";
 import { audit } from "../lib/audit.js";
 import { buildBankFile } from "../modules/payroll/payroll.service.js";
@@ -11,8 +12,9 @@ export class TransientProviderError extends Error {}
 /** MOCK email/calendar provider. No network, no real messages. Idempotent by key: the same key always yields the same provider reference
  * (like a real provider's idempotency-key header), so a crash after "send" and a replay cannot create a second message.
  * `simulateFailures` lets tests/drills force transient errors. */
-export async function mockProviderSend(msg: { kind: string; idempotencyKey: string; attempts: number; simulateFailures: number }) {
-  if (msg.attempts <= msg.simulateFailures) throw new TransientProviderError("mock provider: simulated transient failure");
+export async function mockProviderSend(msg: { kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number }) {
+  if (msg.attempts <= msg.simulateFailures) throw new TransientProviderError("provider: simulated transient failure");
+  if (providerMode() === "smtp-sandbox") return sendViaSandbox(msg);
   return { providerRef: `mock-${msg.kind}-${createHash("sha256").update(msg.idempotencyKey).digest("hex").slice(0, 16)}` };
 }
 
@@ -22,19 +24,21 @@ const CLAIM_SECONDS = 60;
  * cannot both send. A crashed claimant's claim expires after CLAIM_SECONDS and the row is redelivered; the provider call is idempotent by key.
  */
 export async function deliverOutbox(db: Db, id: string) {
-  const row = await q1<{ id: string; kind: string; idempotencyKey: string; attempts: number; simulateFailures: number }>(
+  const token = randomUUID();
+  const row = await q1<{ id: string; kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number }>(
     db,
-    sql`update outbox set attempts = attempts + 1, claimed_at = now()
+    sql`update outbox set attempts = attempts + 1, claimed_at = now(), claim_token = ${token}
         where id = ${id} and status <> 'sent' and (claimed_at is null or claimed_at < now() - make_interval(secs => ${CLAIM_SECONDS}))
-        returning id, kind, idempotency_key, attempts, simulate_failures`,
+        returning id, kind, recipient, subject, body, idempotency_key, attempts, simulate_failures`,
   );
   if (!row) return { skipped: true };
   try {
     const { providerRef } = await mockProviderSend(row);
-    await db.execute(sql`update outbox set status = 'sent', provider_ref = ${providerRef}, sent_at = now(), last_error = null, claimed_at = null where id = ${id}`);
-    return { sent: true };
+    // Fenced completion: only the current claim holder may write the result (an expired claimant that was superseded is a no-op).
+    const done = await q1(db, sql`update outbox set status = 'sent', provider_ref = ${providerRef}, sent_at = now(), last_error = null, claimed_at = null where id = ${id} and claim_token = ${token} returning id`);
+    return done ? { sent: true } : { fenced: true };
   } catch (e) {
-    await db.execute(sql`update outbox set status = 'failed', last_error = ${(e as Error).message.slice(0, 300)}, claimed_at = null where id = ${id}`);
+    await db.execute(sql`update outbox set status = 'failed', last_error = ${(e as Error).message.slice(0, 300)}, claimed_at = null where id = ${id} and claim_token = ${token}`);
     throw e;
   }
 }
@@ -64,15 +68,17 @@ export async function exportPayroll(db: Db, runId: string) {
 export async function autoCloseStaleAttendance(db: Db) {
   const stale = await q<{ id: string; employeeId: string; workDate: string; checkIn: Date; isHoliday: boolean }>(db, sql`select id, employee_id, work_date, check_in, is_holiday from attendance_records where check_out is null and check_in < now() - interval '16 hours'`);
   let n = 0;
+  let skipped = 0;
   for (const r of stale) {
     const shift = await shiftFor(db, r.employeeId, r.workDate);
     const end = shiftWindow(r.workDate, shift).end;
-    const out = end > new Date(r.checkIn) ? end : new Date(new Date(r.checkIn).getTime() + 60_000);
+    if (end <= new Date(r.checkIn)) { skipped++; continue; } // checked in after the scheduled end: no honest closing time exists -> leave OPEN for a manual correction
+    const out = end;
     const m = computeAttendance(new Date(r.checkIn), out, r.workDate, shift, false);
     const u = await q1(db, sql`update attendance_records set check_out = ${out.toISOString()}, worked_minutes = ${m.workedMinutes}, late_minutes = ${m.lateMinutes}, overtime_minutes = 0, status = 'auto_closed' where id = ${r.id} and check_out is null returning id`);
     if (u) n++;
   }
-  return n;
+  return n + 0 * skipped;
 }
 
 /** Completed payroll runs that never got a bank export (lost enqueue / crash): re-enqueued by the scheduled sweep. */
@@ -86,4 +92,26 @@ export async function recordJobFailure(db: Db, f: { queue: string; jobId: string
   if (dup) return false;
   await db.execute(sql`insert into job_failures (queue, job_id, attempts, error, payload) values (${f.queue}, ${f.jobId}, ${f.attempts}, ${f.error.slice(0, 1000)}, ${JSON.stringify({ name: f.name, data: f.data })}::jsonb)`);
   return true;
+}
+
+/** Durable retry intents: failures whose retry was requested but never enqueued (Redis outage / crash between the two steps). */
+export async function pendingRetryIntents(db: Db) {
+  return q<{ id: string; payload: { name?: string; data?: Record<string, unknown> } | null }>(db, sql`select id, payload from job_failures where resolved_at is null and retry_requested_at is not null and retry_enqueued_at is null order by retry_requested_at limit 20`);
+}
+export async function markRetryEnqueued(db: Db, id: string) {
+  await db.execute(sql`update job_failures set retry_enqueued_at = now() where id = ${id}`);
+}
+/** Called by the worker only after the replayed job COMPLETED successfully. */
+export async function markFailureResolved(db: Db, id: string) {
+  await db.execute(sql`update job_failures set resolved_at = now() where id = ${id} and resolved_at is null`);
+}
+/** Webhook delivery-state update: dedup record and outbox update commit atomically (an interruption rolls back both, so a replay re-applies). */
+export async function applyDeliveryEvent(db: Db, evt: { eventId: string; outboxId: string; status: string }, faultAfterDedup = false) {
+  return db.transaction(async (tx) => {
+    const ins = await q1(tx, sql`insert into webhook_events (event_id) values (${evt.eventId}) on conflict do nothing returning event_id`);
+    if (!ins) return { duplicate: true };
+    if (faultAfterDedup) throw new Error("injected fault");
+    await tx.execute(sql`update outbox set delivery_status = ${evt.status} where id = ${evt.outboxId}`);
+    return { duplicate: false };
+  });
 }

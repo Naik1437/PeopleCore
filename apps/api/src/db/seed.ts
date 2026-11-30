@@ -9,7 +9,8 @@ const password = process.env.SEED_PASSWORD;
 if (!password || password.length < 12) throw new Error("SEED_PASSWORD (>=12 chars) is required");
 const { pool, db } = createDb(process.env.DATABASE_URL!);
 const hash = await bcrypt.hash(password, 10);
-const today = new Date().toISOString().slice(0, 10);
+// Deterministic: all dates derive from a fixed reference date (override with SEED_REFERENCE_DATE), never the wall clock.
+const today = process.env.SEED_REFERENCE_DATE ?? "2026-11-30";
 const year = Number(today.slice(0, 4));
 
 let seedState = 20260101;
@@ -54,6 +55,8 @@ for (const [name, kind, calc, value] of [["HRA", "allowance", "percent_of_base",
 await db.execute(sql`insert into performance_reviews (employee_id, reviewer_id, period, rating, comments, status) values (${esha}, ${ids.manager}, ${`${year - 1}-H2`}, 4, 'Consistent delivery and good collaboration.', 'submitted') on conflict do nothing`);
 
 // ---- extended synthetic workforce (only once) ----
+// All-or-nothing: an interrupted run rolls back completely, so a re-run starts clean (recoverable). SEED_FAIL_INJECT is a test hook.
+await db.transaction(async (db) => {
 const extended = await q1(db, sql`select 1 as ok from employees where code = 'E006'`);
 if (!extended) {
   const first = ["Aarav", "Diya", "Kabir", "Meera", "Rohan", "Sana", "Vikram", "Anika", "Dev", "Ishita", "Neel", "Tara", "Arjun", "Pooja", "Rahul", "Nisha", "Sameer", "Kavya", "Yash", "Riya"];
@@ -69,6 +72,7 @@ if (!extended) {
     await db.execute(sql`insert into employees (code, full_name, email, department_id, manager_id, status, hire_date, terminated_at, job_title)
       values (${code}, ${name}, ${`${code.toLowerCase()}@peoplecore.test`}, ${d}, ${d === D.eng ? ids.manager : null}, ${terminated ? "terminated" : "active"}::employee_status, ${hire}, ${terminated ? addDays(today, -(10 + rnd(120))) : null}, ${["Analyst", "Engineer", "Associate", "Specialist"][rnd(4)]})`);
   }
+  if (process.env.SEED_FAIL_INJECT === "after-employees") throw new Error("injected seed interruption");
   const emps = await q<{ id: string; code: string; status: string; hireDate: string }>(db, sql`select id, code, status, hire_date from employees where code >= 'E006' order by code`);
   const [al, sl, ul] = await Promise.all(["AL", "SL", "UL"].map(async (c) => (await q1<{ id: string }>(db, sql`select id from leave_types where code = ${c}`))!.id));
   for (const e of emps) {
@@ -115,6 +119,8 @@ if (!extended) {
     await db.execute(sql`update leave_balances set used = used + ${days} where employee_id = ${e.id} and leave_type_id = ${t} and year = ${year}`);
   }
 }
+});
+
 // make sure demo accounts have balances/shift even if the extended block already ran
 for (const id of Object.values(ids)) {
   await db.execute(sql`insert into leave_balances (employee_id, leave_type_id, year, entitled) select ${id}, id, ${year}, annual_entitlement from leave_types on conflict do nothing`);

@@ -1,6 +1,6 @@
 # Deployment Checklist & Free-Tier Feasibility
 
-Researched 2026-11-30 from vendor docs/search results; figures change, so re-verify before provisioning. **Nothing has been provisioned, pushed or paid for.** Status words: DONE-LOCAL (verified on this laptop only), BLOCKED (cannot proceed without something outside my control), PENDING.
+Researched 2026-11-30 from vendor docs/search results; figures change, so re-verify before provisioning. **Nothing has been provisioned or paid for. The code **is pushed** to the private repository `Naik1437/PeopleCore` and GitHub Actions CI runs on every push; the deploy job is an echo placeholder.** Status words: DONE-LOCAL (verified on this laptop only), BLOCKED (cannot proceed without something outside my control), PENDING.
 
 | Component | Candidate | Verified facts | Status |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Researched 2026-11-30 from vendor docs/search results; figures change, so re-ver
 | Redis | Upstash Free | 256 MB, 500K commands/month; BullMQ polling is command-heavy | PENDING / risk |
 | FastAPI ×2 | Render free web | free, no card, 750 shared hours, cold starts | PENDING (needs account action) |
 | Public HTTPS + DNS | provider-issued TLS or Let's Encrypt via Caddy | local internal-CA HTTPS verified; public cert not exercised | **BLOCKED** (no public host) |
-| GitHub repo, branch protection, required reviews, `production` environment approvers | GitHub | `gh` is authenticated, but pushing/creating settings is an outward-facing action needing your authorization; free private-repo branch-protection availability must be re-checked for the chosen visibility | **BLOCKED — awaiting authorization** |
+| GitHub repo / branch protection / `production` approvers | GitHub (private repo, free plan) | repo pushed; **branch-protection API returns 403 "Upgrade to GitHub Pro or make this repository public"**; `production` environment has **no protection rules**; no PRs/reviews exist | **BLOCKED — plan/visibility decision by the owner (visibility NOT changed)** |
 | Approval-controlled deployment | GitHub environment reviewers | job defined in `ci.yml` (`environment: production`); deploy step is a placeholder | **BLOCKED** until environment reviewers exist and a target host exists |
 
 ## DONE-LOCAL (verified)
@@ -22,6 +22,13 @@ Researched 2026-11-30 from vendor docs/search results; figures change, so re-ver
 - [x] `/health`, `/ready`, `/metrics` (Prometheus text), structured logs with request IDs
 
 ## To unblock (owner decisions)
-1. Authorize creating a GitHub repo and pushing (the DOCX is git-ignored and will not be published).
+1. Decide the governance route without paying: owner/evaluator approves an exception, an organization/visibility option that allows protection, or accepts CODEOWNERS-by-convention (do not make the repo public without authorization).
 2. Decide the host: confirm Vercel Hobby eligibility, or approve a different free host (any option needing a card is out of scope).
 3. For the persistent worker, either accept a documented limitation (worker only in Docker) or approve an alternative the evaluator accepts (doc §13 requires evaluator approval for substitutions).
+
+## Additional local evidence (2026-11-30)
+- [x] Worker health (heartbeat + Redis ping) shown healthy in Compose; production override validated (`docker compose -f docker-compose.yml -f docker-compose.prod.yml config`), only the proxy published, DB host port refused
+- [x] Redis outage + worker restart + stale-claim recovery drill: `evidence/ops/worker-restart-drill.log`
+- [x] Encrypted backup + scratch restore with content-hash manifest: `evidence/restore/`
+- [x] Full-history secret scan: `evidence/security/gitleaks-history.json` (3 historic synthetic test literals, since removed; see `.gitleaksignore`)
+- [x] HTTPS browser regression (18 tests incl. admin role assignment) through the proxy: `evidence/e2e/playwright-https-proxy-results.json`

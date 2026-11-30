@@ -177,6 +177,7 @@ test.describe("HR administration, analytics and performance", () => {
     await emp.getByRole("link", { name: "Performance", exact: true }).click();
     await expect(emp.getByRole("row", { name: new RegExp(period) })).toHaveCount(0);
     await mgr.getByRole("row", { name: new RegExp(period) }).getByRole("button", { name: "Submit" }).click();
+    await expect(mgr.getByRole("row", { name: new RegExp(period) }).getByText("submitted")).toBeVisible(); // wait for the server before the employee reloads
     await emp.reload();
     await emp.getByRole("row", { name: new RegExp(period) }).getByRole("button", { name: "Acknowledge" }).click();
     await expect(emp.getByRole("row", { name: new RegExp(period) }).getByText("acknowledged")).toBeVisible();
@@ -227,5 +228,33 @@ test.describe("responsive and accessibility basics", () => {
     await page.getByLabel("Password").fill(PASSWORD);
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("whoami")).toBeVisible();
+  });
+});
+
+test.describe("administrator role assignment (repaired workflow)", () => {
+  test("admin changes an account role in the UI; the user's previous session is revoked; HR cannot grant privileged roles", async ({ page, request }) => {
+    const tag = Date.now().toString(36);
+    const email = `it-role-${tag}@peoplecore.test`;
+    const pw = `${tag}-Zz9!role`;
+    const hrTok = await apiToken(request, "hr");
+    const h = { authorization: `Bearer ${hrTok}` };
+    const made = await request.post(`${API}/api/v1/employees`, { headers: h, data: { fullName: `Role Tester ${tag}`, email, hireDate: "2026-12-01", account: { role: "employee", initialPassword: pw } } });
+    expect(made.status()).toBe(201);
+    const id = (await made.json()).data.id;
+    expect((await request.post(`${API}/api/v1/employees/${id}/transition`, { headers: h, data: { to: "active" } })).status()).toBe(200);
+    // HR may not escalate (server-enforced)
+    expect((await request.post(`${API}/api/v1/employees`, { headers: h, data: { fullName: "Escalate", email: `it-esc-${tag}@peoplecore.test`, hireDate: "2026-12-01", account: { role: "payroll_specialist", initialPassword: pw } } })).status()).toBe(403);
+    expect((await request.patch(`${API}/api/v1/accounts/${id}/role`, { headers: h, data: { role: "payroll_specialist" } })).status()).toBe(403);
+    const before = (await (await request.post(`${API}/api/v1/auth/login`, { data: { email, password: pw } })).json()).accessToken;
+    await signIn(page, "admin");
+    await page.getByRole("link", { name: "Admin", exact: true }).click();
+    const sel = page.locator("form select");
+    await sel.nth(0).selectOption({ label: `Role Tester ${tag}` });
+    await sel.nth(1).selectOption("manager");
+    await page.getByRole("button", { name: "Change role" }).click();
+    await expect(notice(page, /Role updated/)).toBeVisible();
+    expect((await request.get(`${API}/api/v1/auth/me`, { headers: { authorization: `Bearer ${before}` } })).status()).toBe(401); // old session revoked
+    const after = await (await request.post(`${API}/api/v1/auth/login`, { data: { email, password: pw } })).json();
+    expect((await (await request.get(`${API}/api/v1/auth/me`, { headers: { authorization: `Bearer ${after.accessToken}` } })).json()).data.role).toBe("manager");
   });
 });

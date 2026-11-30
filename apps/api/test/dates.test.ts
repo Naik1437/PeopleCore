@@ -82,3 +82,17 @@ describe("attendance computation", () => {
     expect(computeAttendance(at("2026-03-02", "10:00"), at("2026-03-02", "09:00"), "2026-03-02", day, false).workedMinutes).toBe(0);
   });
 });
+
+describe("DST ambiguity policy (documented in docs/ATTENDANCE_POLICY notes)", () => {
+  it("fall-back overlap: 01:30 on 2026-11-01 New York resolves to the FIRST occurrence (05:30Z)", () => {
+    expect(zonedTimeToUtc("2026-11-01", "01:30", "America/New_York").toISOString()).toBe("2026-11-01T05:30:00.000Z");
+  });
+  it("spring-forward gap: non-existent 02:30 on 2026-03-08 lands after the gap (07:30Z = 03:30 EDT)", () => {
+    expect(zonedTimeToUtc("2026-03-08", "02:30", "America/New_York").toISOString()).toBe("2026-03-08T07:30:00.000Z");
+  });
+  it("ordinary times are unaffected; overnight shift across fall-back is 9h elapsed", () => {
+    expect(zonedTimeToUtc("2026-03-09", "02:30", "America/New_York").toISOString()).toBe("2026-03-09T06:30:00.000Z");
+    const ny = { startTime: "22:00", endTime: "06:00", timezone: "America/New_York", graceMinutes: 0 };
+    expect(shiftWindow("2026-10-31", ny).scheduledMinutes).toBe(540);
+  });
+});

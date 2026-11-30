@@ -93,7 +93,7 @@ export function payrollRouter(db: Db, cfg: Config, queue: Queue | null) {
       if (await q1(tx, sql`select 1 as ok from bank_exports where run_id = ${id}`)) throw new HttpError(409, "ALREADY_EXPORTED", "A bank file was already generated; reconcile manually");
       await tx.execute(sql`delete from payments where payslip_id in (select id from payslips where run_id = ${id})`);
       await tx.execute(sql`delete from payslips where run_id = ${id}`);
-      await tx.execute(sql`update payroll_runs set status = 'failed', error = ${"voided: " + reason}, employee_count = 0, total_gross = 0, total_deductions = 0, total_net = 0, completed_at = null where id = ${id}`);
+      await tx.execute(sql`update payroll_runs set status = 'failed', inputs_snapshot = null, error = ${"voided: " + reason}, employee_count = 0, total_gross = 0, total_deductions = 0, total_net = 0, completed_at = null where id = ${id}`);
       await audit(tx, req, { action: "payroll.void", resource: "payroll_run", resourceId: id, metadata: { reason } });
     });
     res.json({ data: { id, status: "failed", note: "voided; re-run the period to recompute" } });

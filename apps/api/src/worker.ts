@@ -4,8 +4,10 @@ import { Redis } from "ioredis";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
 import { logger } from "./logger.js";
+import { sql } from "./lib/sql.js";
 import { QUEUE_NAME, makeQueue } from "./queue.js";
-import { autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure, runsMissingExport } from "./jobs/handlers.js";
+import { writeFileSync } from "node:fs";
+import { markFailureResolved, markRetryEnqueued, pendingRetryIntents, autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure, runsMissingExport } from "./jobs/handlers.js";
 
 const cfg = loadConfig();
 const { pool, db } = createDb(cfg.DATABASE_URL);
@@ -21,6 +23,10 @@ const worker = new Worker(
         return deliverOutbox(db, String(job.data.id));
       case "outbox.sweep": {
         const rows = await pendingOutbox(db, Number(job.data.minAgeSeconds ?? 0));
+        for (const i of await pendingRetryIntents(db)) { // durable retry intents whose enqueue was lost
+          await queue.add(i.payload?.name ?? "outbox.sweep", { ...(i.payload?.data ?? {}), __failureId: i.id }, { attempts: 3, backoff: { type: "exponential", delay: 2000 } });
+          await markRetryEnqueued(db, i.id);
+        }
         const missing = await runsMissingExport(db);
         for (const id of missing) await queue.add("payroll.export", { runId: id }, { jobId: `payroll-export-${id}-r` });
         for (const r of rows) await queue.add("outbox.deliver", { id: r.id }, { jobId: `deliver-${r.id}-${r.attempts}` });
@@ -38,12 +44,26 @@ const worker = new Worker(
 );
 
 // Retries exhausted → persist for authorized recovery (POST /admin/job-failures/:id/retry).
+// A replayed job succeeded -> only now is the original failure resolved.
+worker.on("completed", async (job) => {
+  const fid = job.data?.__failureId;
+  if (typeof fid === "string") await markFailureResolved(db, fid).catch((e) => logger.error({ err: e.message }, "could not resolve failure"));
+});
 worker.on("failed", async (job, err) => {
   if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+  const fid = job.data?.__failureId;
+  if (typeof fid === "string") { // replay failed again: keep the ORIGINAL failure open and retryable
+    await db.execute(sql`update job_failures set retry_requested_at = null, retry_enqueued_at = null, error = ${err.message.slice(0, 1000)} where id = ${fid} and resolved_at is null`);
+    return;
+  }
   const created = await recordJobFailure(db, { queue: QUEUE_NAME, jobId: String(job.id), name: job.name, attempts: job.attemptsMade, error: err.message, data: job.data });
   logger.error({ jobId: job.id, name: job.name, recorded: created }, "job permanently failed");
 });
 worker.on("ready", () => logger.info("worker ready"));
+// Liveness heartbeat for the container healthcheck (file mtime must be < 60 s old).
+const beat = () => { try { writeFileSync("/tmp/worker.hb", String(Date.now())); } catch { /* non-container dev */ } };
+setInterval(async () => { if (worker.isRunning() && (await connection.ping().catch(() => "")) === "PONG") beat(); }, 15_000).unref();
+beat();
 
 // Scheduled processing (idempotent upserts survive restarts).
 await queue.upsertJobScheduler("outbox-sweep", { every: 60_000 }, { name: "outbox.sweep", data: { minAgeSeconds: 30 } });

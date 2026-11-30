@@ -3,275 +3,372 @@ newman
 PeopleCore API
 
 □ auth
-└ POST /auth/login — Login
-  POST http://localhost:4070/api/v1/auth/login [200 OK, 1.2kB, 117ms]
-  √  login 200
+└ [success] POST /auth/login — Login
+  POST http://localhost:4070/api/v1/auth/login [200 OK, 1.26kB, 185ms]
+  √  [success] status is exactly one of 200
 
-└ POST /auth/refresh — Rotate refresh token (reuse revokes family)
-  POST http://localhost:4070/api/v1/auth/refresh [200 OK, 1.2kB, 27ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] POST /auth/refresh — Rotate refresh token (reuse revokes family)
+  POST http://localhost:4070/api/v1/auth/refresh [200 OK, 1.26kB, 93ms]
+  √  [success] status is exactly one of 200
 
-└ POST /auth/logout — Revoke refresh-token family
-  POST http://localhost:4070/api/v1/auth/logout [204 No Content, 562B, 13ms]
-  √  status is the documented success or a documented error (never 5xx)
-
-└ GET /auth/me — Current user
-  GET http://localhost:4070/api/v1/auth/me [200 OK, 850B, 9ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /auth/me — Current user
+  GET http://localhost:4070/api/v1/auth/me [200 OK, 850B, 13ms]
+  √  [success] status is exactly one of 200
+  √  success body has data
 
 □ employees
-└ GET /departments — List departments with headcount
-  GET http://localhost:4070/api/v1/departments [200 OK, 1.07kB, 11ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /departments — List departments with headcount
+  GET http://localhost:4070/api/v1/departments [200 OK, 1.07kB, 14ms]
+  √  [success] status is exactly one of 200
+  √  success body has data
 
-└ POST /departments — Create department
-  POST http://localhost:4070/api/v1/departments [403 Forbidden, 782B, 37ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /departments — Create department
+  POST http://localhost:4070/api/v1/departments [403 Forbidden, 782B, 8ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /employees/directory — Minimal staff directory (paginated, searchable)
-  GET http://localhost:4070/api/v1/employees/directory [200 OK, 4.02kB, 16ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /employees/directory — Minimal staff directory (paginated, searchable)
+  GET http://localhost:4070/api/v1/employees/directory [200 OK, 4.02kB, 47ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ GET /org/chart — Reporting hierarchy (recursive)
-  GET http://localhost:4070/api/v1/org/chart [200 OK, 5.77kB, 16ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /org/chart — Reporting hierarchy (recursive)
+  GET http://localhost:4070/api/v1/org/chart [200 OK, 5.77kB, 21ms]
+  √  [success] status is exactly one of 200
 
-└ GET /employees — Employee records (HR/admin all; manager = direct reports)
-  GET http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] GET /employees — Employee records (HR/admin all; manager = direct reports)
+  GET http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 15ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /employees/me — Own employee record
-  GET http://localhost:4070/api/v1/employees/me [200 OK, 1.04kB, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /employees/me — Own employee record
+  GET http://localhost:4070/api/v1/employees/me [200 OK, 1.04kB, 8ms]
+  √  [success] status is exactly one of 200
+  √  success body has data
 
-└ POST /employees — Create employee (onboarding) with optional login account
-  POST http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /employees — Create employee (onboarding) with optional login account
+  POST http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 9ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ PATCH /accounts/{employeeId}/role — Change an account role (revokes tokens; audited)
-  PATCH http://localhost:4070/api/v1/accounts//role [404 Not Found, 809B, 9ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] PATCH /accounts/{employeeId}/role — Change an account role (revokes tokens; audited)
+  PATCH http://localhost:4070/api/v1/accounts/not-a-uuid/role [403 Forbidden, 782B, 8ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ GET /employees/{id} — Employee detail (self, direct manager, HR)
-  GET http://localhost:4070/api/v1/employees/ [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /employees/{id} — Employee detail (self, direct manager, HR)
+  GET http://localhost:4070/api/v1/employees/not-a-uuid [400 Bad Request, 784B, 7ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ PATCH /employees/{id} — Update title/department/manager (cycle-checked)
-  PATCH http://localhost:4070/api/v1/employees/ [404 Not Found, 805B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] PATCH /employees/{id} — Update title/department/manager (cycle-checked)
+  PATCH http://localhost:4070/api/v1/employees/not-a-uuid [403 Forbidden, 782B, 6ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /employees/{id}/transition — Lifecycle transition (state machine)
-  POST http://localhost:4070/api/v1/employees//transition [404 Not Found, 815B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /employees/{id}/transition — Lifecycle transition (state machine)
+  POST http://localhost:4070/api/v1/employees/not-a-uuid/transition [403 Forbidden, 782B, 59ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ GET /employees/{id}/onboarding — Onboarding/offboarding checklist
-  GET http://localhost:4070/api/v1/employees//onboarding [404 Not Found, 814B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /employees/{id}/onboarding — Onboarding/offboarding checklist
+  GET http://localhost:4070/api/v1/employees/not-a-uuid/onboarding [400 Bad Request, 784B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ PATCH /onboarding-tasks/{id} — Complete checklist task
-  PATCH http://localhost:4070/api/v1/onboarding-tasks/ [404 Not Found, 812B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] PATCH /onboarding-tasks/{id} — Complete checklist task
+  PATCH http://localhost:4070/api/v1/onboarding-tasks/not-a-uuid [403 Forbidden, 782B, 6ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ attendance
-└ GET /shifts — List shifts
-  GET http://localhost:4070/api/v1/shifts [200 OK, 963B, 8ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /shifts — List shifts
+  GET http://localhost:4070/api/v1/shifts [200 OK, 963B, 7ms]
+  √  [success] status is exactly one of 200
+  √  success body has data
 
-└ POST /shifts — Create shift (overnight when end<=start)
-  POST http://localhost:4070/api/v1/shifts [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /shifts — Create shift (overnight when end<=start)
+  POST http://localhost:4070/api/v1/shifts [403 Forbidden, 782B, 11ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ POST /shifts/assignments — Assign shift to employee from a date
-  POST http://localhost:4070/api/v1/shifts/assignments [403 Forbidden, 782B, 4ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /shifts/assignments — Assign shift to employee from a date
+  POST http://localhost:4070/api/v1/shifts/assignments [403 Forbidden, 782B, 7ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /holidays — List holidays
-  GET http://localhost:4070/api/v1/holidays [200 OK, 1.12kB, 10ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /holidays — List holidays
+  GET http://localhost:4070/api/v1/holidays [200 OK, 1.12kB, 13ms]
+  √  [success] status is exactly one of 200
 
-└ POST /holidays — Create holiday
-  POST http://localhost:4070/api/v1/holidays [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /holidays — Create holiday
+  POST http://localhost:4070/api/v1/holidays [403 Forbidden, 782B, 9ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ POST /attendance/check-in — Check in (server clock; shift-aware work date)
-  POST http://localhost:4070/api/v1/attendance/check-in [409 Conflict, 847B, 23ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] POST /attendance/check-in — Check in (server clock; shift-aware work date)
+  POST http://localhost:4070/api/v1/attendance/check-in [409 Conflict, 847B, 73ms]
+  √  [success] status is exactly one of 201/409
 
-└ POST /attendance/check-out — Check out (computes worked/late/overtime)
-  POST http://localhost:4070/api/v1/attendance/check-out [409 Conflict, 791B, 16ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] POST /attendance/check-out — Check out (computes worked/late/overtime)
+  POST http://localhost:4070/api/v1/attendance/check-out [409 Conflict, 791B, 57ms]
+  √  [success] status is exactly one of 200/409
 
-└ GET /attendance — Attendance history (paginated)
-  GET http://localhost:4070/api/v1/attendance [200 OK, 971B, 8ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /attendance — Attendance history (paginated)
+  GET http://localhost:4070/api/v1/attendance [200 OK, 971B, 11ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ POST /attendance/corrections — Request correction
-  POST http://localhost:4070/api/v1/attendance/corrections [409 Conflict, 815B, 22ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] POST /attendance/corrections — Request correction
+  POST http://localhost:4070/api/v1/attendance/corrections [409 Conflict, 815B, 19ms]
+  √  [success] status is exactly one of 201/409
 
-└ GET /attendance/corrections — List corrections (mine / approvals)
-  GET http://localhost:4070/api/v1/attendance/corrections [200 OK, 1.04kB, 21ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /attendance/corrections — List corrections (mine / approvals)
+  GET http://localhost:4070/api/v1/attendance/corrections [200 OK, 1.04kB, 23ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ POST /attendance/corrections/{id}/decision — Approve/reject correction (no self-approval)
-  POST http://localhost:4070/api/v1/attendance/corrections//decision [404 Not Found, 826B, 8ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /attendance/corrections/{id}/decision — Approve/reject correction (no self-approval)
+  POST http://localhost:4070/api/v1/attendance/corrections/not-a-uuid/decision [403 Forbidden, 782B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ leave
-└ GET /leave/types — Leave types
-  GET http://localhost:4070/api/v1/leave/types [200 OK, 1.03kB, 13ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /leave/types — Leave types
+  GET http://localhost:4070/api/v1/leave/types [200 OK, 1.03kB, 12ms]
+  √  [success] status is exactly one of 200
 
-└ GET /leave/balances — Leave balances
-  GET http://localhost:4070/api/v1/leave/balances [200 OK, 1kB, 17ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /leave/balances — Leave balances
+  GET http://localhost:4070/api/v1/leave/balances [200 OK, 1kB, 10ms]
+  √  [success] status is exactly one of 200
+  √  success body has data
 
-└ POST /leave/requests — Request leave (working days, overlap + balance checked)
-  POST http://localhost:4070/api/v1/leave/requests [400 Bad Request, 847B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] POST /leave/requests — Request leave (working days, overlap + balance checked)
+  POST http://localhost:4070/api/v1/leave/requests [409 Conflict, 819B, 20ms]
+  √  [success] status is exactly one of 201/409
 
-└ GET /leave/requests — Leave history / approvals queue
-  GET http://localhost:4070/api/v1/leave/requests [200 OK, 3.57kB, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /leave/requests — Leave history / approvals queue
+  GET http://localhost:4070/api/v1/leave/requests [200 OK, 5.33kB, 11ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ POST /leave/requests/{id}/decision — Approve/reject (chain: >5 days needs HR)
-  POST http://localhost:4070/api/v1/leave/requests//decision [404 Not Found, 818B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /leave/requests/{id}/decision — Approve/reject (chain: >5 days needs HR)
+  POST http://localhost:4070/api/v1/leave/requests/not-a-uuid/decision [400 Bad Request, 784B, 10ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /leave/requests/{id}/cancel — Cancel own request (restores balance)
-  POST http://localhost:4070/api/v1/leave/requests//cancel [404 Not Found, 816B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /leave/requests/{id}/cancel — Cancel own request (restores balance)
+  POST http://localhost:4070/api/v1/leave/requests/not-a-uuid/cancel [400 Bad Request, 784B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ payroll
-└ GET /employees/{id}/salary — Salary + components (restricted)
-  GET http://localhost:4070/api/v1/employees//salary [404 Not Found, 810B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /employees/{id}/salary — Salary + components (restricted)
+  GET http://localhost:4070/api/v1/employees/not-a-uuid/salary [400 Bad Request, 784B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ PUT /employees/{id}/salary — Set base monthly salary (decimal string)
-  PUT http://localhost:4070/api/v1/employees//salary [404 Not Found, 810B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] PUT /employees/{id}/salary — Set base monthly salary (decimal string)
+  PUT http://localhost:4070/api/v1/employees/not-a-uuid/salary [403 Forbidden, 782B, 10ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /employees/{id}/salary-components — Add allowance/deduction
-  POST http://localhost:4070/api/v1/employees//salary-components [404 Not Found, 822B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /employees/{id}/salary-components — Add allowance/deduction
+  POST http://localhost:4070/api/v1/employees/not-a-uuid/salary-components [403 Forbidden, 782B, 8ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ DELETE /salary-components/{id} — Remove component
-  DELETE http://localhost:4070/api/v1/salary-components/ [404 Not Found, 814B, 4ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] DELETE /salary-components/{id} — Remove component
+  DELETE http://localhost:4070/api/v1/salary-components/not-a-uuid [403 Forbidden, 782B, 4ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /payroll/runs — Run payroll for a month (idempotent; Idempotency-Key header optional)
-  POST http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /payroll/runs — Run payroll for a month (idempotent; Idempotency-Key header optional)
+  POST http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 6ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /payroll/runs — List runs
+└ [forbidden] GET /payroll/runs — List runs
   GET http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /payroll/runs/{id} — Run detail + payslip totals
-  GET http://localhost:4070/api/v1/payroll/runs/ [403 Forbidden, 782B, 4ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /payroll/runs/{id} — Run detail + payslip totals
+  GET http://localhost:4070/api/v1/payroll/runs/not-a-uuid [403 Forbidden, 782B, 6ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ GET /payroll/runs/{id}/export — MOCK bank file (CSV)
-  GET http://localhost:4070/api/v1/payroll/runs//export [404 Not Found, 813B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /payroll/runs/{id}/export — MOCK bank file (CSV)
+  GET http://localhost:4070/api/v1/payroll/runs/not-a-uuid/export [403 Forbidden, 782B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /payroll/runs/{id}/void — Void a completed run (before export) so the period can be re-run
-  POST http://localhost:4070/api/v1/payroll/runs//void [404 Not Found, 812B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /payroll/runs/{id}/void — Void a completed run (before export) so the period can be re-run
+  POST http://localhost:4070/api/v1/payroll/runs/not-a-uuid/void [403 Forbidden, 782B, 6ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ GET /payroll/summary — Recent run summary
-  GET http://localhost:4070/api/v1/payroll/summary [403 Forbidden, 782B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] GET /payroll/summary — Recent run summary
+  GET http://localhost:4070/api/v1/payroll/summary [403 Forbidden, 782B, 8ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /payslips — Own payslips (payroll/admin may pass employeeId)
-  GET http://localhost:4070/api/v1/payslips [200 OK, 863B, 13ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /payslips — Own payslips (payroll/admin may pass employeeId)
+  GET http://localhost:4070/api/v1/payslips [200 OK, 863B, 8ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ GET /payslips/{id} — Payslip detail
-  GET http://localhost:4070/api/v1/payslips/ [200 OK, 863B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /payslips/{id} — Payslip detail
+  GET http://localhost:4070/api/v1/payslips/not-a-uuid [400 Bad Request, 784B, 7ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ performance
-└ POST /performance/reviews — Create review (draft)
-  POST http://localhost:4070/api/v1/performance/reviews [400 Bad Request, 846B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] POST /performance/reviews — Create review (draft)
+  POST http://localhost:4070/api/v1/performance/reviews [403 Forbidden, 802B, 7ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /performance/reviews — Own (non-draft) or team reviews
-  GET http://localhost:4070/api/v1/performance/reviews [200 OK, 3.17kB, 8ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /performance/reviews — Own (non-draft) or team reviews
+  GET http://localhost:4070/api/v1/performance/reviews [200 OK, 4.69kB, 10ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ POST /performance/reviews/{id}/submit — Submit review
-  POST http://localhost:4070/api/v1/performance/reviews//submit [404 Not Found, 821B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /performance/reviews/{id}/submit — Submit review
+  POST http://localhost:4070/api/v1/performance/reviews/not-a-uuid/submit [400 Bad Request, 784B, 15ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ POST /performance/reviews/{id}/acknowledge — Employee acknowledges
-  POST http://localhost:4070/api/v1/performance/reviews//acknowledge [404 Not Found, 826B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /performance/reviews/{id}/acknowledge — Employee acknowledges
+  POST http://localhost:4070/api/v1/performance/reviews/not-a-uuid/acknowledge [400 Bad Request, 784B, 8ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ documents
-└ POST /documents — Upload (base64, <=1MB, type-checked)
+└ [success] POST /documents — Upload (base64, <=1MB, type-checked)
   POST http://localhost:4070/api/v1/documents [201 Created, 891B, 19ms]
-  √  status is the documented success or a documented error (never 5xx)
+  √  [success] status is exactly one of 201
 
-└ GET /documents — List documents (visibility-filtered)
-  GET http://localhost:4070/api/v1/documents [200 OK, 3.55kB, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [success] GET /documents — List documents (visibility-filtered)
+  GET http://localhost:4070/api/v1/documents [200 OK, 5.06kB, 7ms]
+  √  [success] status is exactly one of 200
+  √  success body has data and pagination meta
 
-└ GET /documents/{id}/download — Download (private, audited)
-  GET http://localhost:4070/api/v1/documents//download [404 Not Found, 812B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] GET /documents/{id}/download — Download (private, audited)
+  GET http://localhost:4070/api/v1/documents/not-a-uuid/download [400 Bad Request, 784B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ DELETE /documents/{id} — Delete document
-  DELETE http://localhost:4070/api/v1/documents/ [404 Not Found, 806B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] DELETE /documents/{id} — Delete document
+  DELETE http://localhost:4070/api/v1/documents/not-a-uuid [400 Bad Request, 784B, 5ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
 □ admin
-└ GET /audit-logs — Audit trail
+└ [forbidden] GET /audit-logs — Audit trail
   GET http://localhost:4070/api/v1/audit-logs [403 Forbidden, 782B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ GET /admin/job-failures — Permanently failed jobs
-  GET http://localhost:4070/api/v1/admin/job-failures [403 Forbidden, 782B, 7ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] GET /admin/job-failures — Permanently failed jobs
+  GET http://localhost:4070/api/v1/admin/job-failures [403 Forbidden, 782B, 6ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ POST /admin/job-failures/{id}/retry — Replay failed job (atomic claim)
-  POST http://localhost:4070/api/v1/admin/job-failures//retry [404 Not Found, 819B, 8ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [placeholder-negative] POST /admin/job-failures/{id}/retry — Replay failed job (atomic claim)
+  POST http://localhost:4070/api/v1/admin/job-failures/not-a-uuid/retry [403 Forbidden, 782B, 11ms]
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
 
-└ GET /admin/outbox — Email/calendar outbox (MOCK provider)
-  GET http://localhost:4070/api/v1/admin/outbox [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [forbidden] GET /admin/outbox — Email/calendar outbox (MOCK provider)
+  GET http://localhost:4070/api/v1/admin/outbox [403 Forbidden, 782B, 7ms]
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
-└ POST /admin/outbox/sweep — Trigger outbox sweep
+└ [forbidden] POST /admin/outbox/sweep — Trigger outbox sweep
   POST http://localhost:4070/api/v1/admin/outbox/sweep [403 Forbidden, 782B, 6ms]
-  √  status is the documented success or a documented error (never 5xx)
+  √  [forbidden] status is exactly one of 403
+  √  error envelope has code, message, requestId
 
 □ integrations
-└ POST /integrations/webhooks/delivery — Delivery webhook (HMAC x-signature: sha256=..., idempotent by eventId)
-  POST http://localhost:4070/api/v1/integrations/webhooks/delivery [401 Unauthorized, 801B, 4ms]
-  √  status is the documented success or a documented error (never 5xx)
+└ [public-negative] POST /integrations/webhooks/delivery — Delivery webhook (HMAC x-signature: sha256=..., idempotent by eventId)
+  POST http://localhost:4070/api/v1/integrations/webhooks/delivery [401 Unauthorized, 801B, 8ms]
+  √  [public-negative] status is exactly one of 401
+  √  error envelope has code, message, requestId
 
 □ analytics
-└ GET /analytics/{report} — Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition
+└ [placeholder-negative] GET /analytics/{report} — Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition
   GET http://localhost:4070/api/v1/analytics/summary [403 Forbidden, 782B, 5ms]
-  √  status is the documented success or a documented error (never 5xx)
+  √  [placeholder-negative] status is exactly one of 400/403/404
+  √  error envelope has code, message, requestId
+
+□ negative
+└ [negative] login with wrong password -> 401
+  POST http://localhost:4070/api/v1/auth/login [401 Unauthorized, 900B, 72ms]
+  √  negative case returns exactly 401
+  √  safe error envelope (no stack traces)
+
+└ [negative] login with invalid body -> 400
+  POST http://localhost:4070/api/v1/auth/login [400 Bad Request, 1.03kB, 8ms]
+  √  negative case returns exactly 400
+  √  safe error envelope (no stack traces)
+
+└ [negative] protected route without token -> 401
+  GET http://localhost:4070/api/v1/employees/directory [401 Unauthorized, 794B, 7ms]
+  √  negative case returns exactly 401
+  √  safe error envelope (no stack traces)
+
+└ [negative] employee lists employee records -> 403
+  GET http://localhost:4070/api/v1/employees [403 Forbidden, 782B, 9ms]
+  √  negative case returns exactly 403
+  √  safe error envelope (no stack traces)
+
+└ [negative] employee runs payroll -> 403
+  POST http://localhost:4070/api/v1/payroll/runs [403 Forbidden, 782B, 6ms]
+  √  negative case returns exactly 403
+  √  safe error envelope (no stack traces)
+
+└ [negative] employee reads audit log -> 403
+  GET http://localhost:4070/api/v1/audit-logs [403 Forbidden, 782B, 5ms]
+  √  negative case returns exactly 403
+  √  safe error envelope (no stack traces)
+
+└ [negative] leave request with reversed dates -> 400
+  POST http://localhost:4070/api/v1/leave/requests [400 Bad Request, 811B, 9ms]
+  √  negative case returns exactly 400
+  √  safe error envelope (no stack traces)
+
+└ [negative] invalid document type -> 400
+  POST http://localhost:4070/api/v1/documents [400 Bad Request, 923B, 7ms]
+  √  negative case returns exactly 400
+  √  safe error envelope (no stack traces)
+
+└ [negative] unknown route -> 404
+  GET http://localhost:4070/api/v1/does-not-exist [404 Not Found, 807B, 6ms]
+  √  negative case returns exactly 404
+  √  safe error envelope (no stack traces)
+
+□ zz-session-end
+└ [success] POST /auth/logout — Revoke refresh-token family
+  POST http://localhost:4070/api/v1/auth/logout [204 No Content, 562B, 9ms]
+  √  [success] status is exactly one of 204
 
 ┌─────────────────────────┬───────────────────┬──────────────────┐
 │                         │          executed │           failed │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              iterations │                 1 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│                requests │                61 │                0 │
+│                requests │                70 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│            test-scripts │                61 │                0 │
+│            test-scripts │                70 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │      prerequest-scripts │                 0 │                0 │
 ├─────────────────────────┼───────────────────┼──────────────────┤
-│              assertions │                61 │                0 │
+│              assertions │               129 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 9s                                         │
+│ total run duration: 10.8s                                      │
 ├────────────────────────────────────────────────────────────────┤
-│ total data received: 26.78kB (approx)                          │
+│ total data received: 32.26kB (approx)                          │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 10ms [min: 4ms, max: 117ms, s.d.: 15ms] │
+│ average response time: 16ms [min: 4ms, max: 185ms, s.d.: 26ms] │
 └────────────────────────────────────────────────────────────────┘

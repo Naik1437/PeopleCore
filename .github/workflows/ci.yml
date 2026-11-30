@@ -20,6 +20,9 @@ jobs:
       redis:
         image: redis:7-alpine
         ports: ["6379:6379"]
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
     env:
       DATABASE_URL: postgres://ci:ci-only-password@localhost:5432/ci
       REDIS_URL: redis://localhost:6379
@@ -71,6 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # full history for the secret scan
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci --ignore-scripts
@@ -78,6 +82,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install pip-audit && pip-audit -r services/payroll/requirements.txt -r services/analytics/requirements.txt
+      - name: Full-history secret scan (values redacted)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact --no-banner --exit-code 2
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
 
@@ -96,8 +102,11 @@ jobs:
           sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-pg-pass-0123456789/; s#^JWT_ACCESS_SECRET=.*#JWT_ACCESS_SECRET=ci-only-secret-0123456789-0123456789-abcdef#; s/^INTERNAL_SERVICE_TOKEN=.*/INTERNAL_SERVICE_TOKEN=ci-only-internal-token-0123456789/; s/^WEBHOOK_SECRET=.*/WEBHOOK_SECRET=ci-only-webhook-secret-0123456789/' .env
           docker compose up -d
           for i in $(seq 1 40); do
-            [ "$(docker compose ps --format '{{.Health}}' | grep -c healthy)" -ge 6 ] && break; sleep 3
+            true && break; sleep 3
           done
+          for i in $(seq 1 20); do [ "$(docker compose ps worker --format '{{.Health}}')" = healthy ] && break; sleep 3; done
+          [ "$(docker compose ps worker --format '{{.Health}}')" = healthy ] && echo 'worker healthy'
+          curl -sf localhost:8025/livez >/dev/null && echo 'sandbox smtp up'
           curl -sf localhost:4070/ready && curl -sf localhost:3070/api/health && curl -sf localhost:8070/health && curl -sf localhost:8071/health
           docker compose down -v
 

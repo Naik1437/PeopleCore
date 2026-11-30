@@ -58,7 +58,7 @@ describe("failed jobs: persistence and authorized recovery", () => {
     expect(rs.map((r) => r.status).sort()).toEqual([202, 409]);
     expect(add).toHaveBeenCalledTimes(1);
     expect(add.mock.calls[0][0]).toBe("outbox.deliver");
-    expect((await q(db, sql`select 1 as x from audit_logs where action = 'job.retry' and resource_id = ${f.id}`)).length).toBe(1);
+    expect((await q(db, sql`select 1 as x from audit_logs where action = 'job.retry.requested' and resource_id = ${f.id}`)).length).toBe(1);
   });
   it("unknown job types are not replayable", async () => {
     const jobId = `it-job2-${Date.now()}`;
@@ -94,7 +94,7 @@ describe("scheduled job: stale attendance auto-close", () => {
   it("closes check-ins open > 16h and flags them for review; leaves fresh ones open", async () => {
     const stale = await makeEmployee();
     const fresh = await makeEmployee();
-    await db.execute(sql`insert into attendance_records (employee_id, work_date, check_in, status) values (${stale.id}, '2026-11-01', now() - interval '20 hours', 'open'), (${fresh.id}, '2026-11-02', now() - interval '1 hour', 'open')`);
+    await db.execute(sql`insert into attendance_records (employee_id, work_date, check_in, status) values (${stale.id}, (current_date - 2), ((current_date - 2)::text || 'T03:30:00Z')::timestamptz, 'open'), (${fresh.id}, '2026-11-02', now() - interval '1 hour', 'open')`);
     expect(await autoCloseStaleAttendance(db)).toBeGreaterThanOrEqual(1);
     expect((await q1<{ status: string }>(db, sql`select status from attendance_records where employee_id = ${stale.id}`))!.status).toBe("auto_closed");
     expect((await q1<{ status: string }>(db, sql`select status from attendance_records where employee_id = ${fresh.id}`))!.status).toBe("open");

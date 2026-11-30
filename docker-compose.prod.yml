@@ -8,6 +8,7 @@ services:
   api: { ports: !reset [] }
   payroll: { ports: !reset [] }
   analytics: { ports: !reset [] }
+  mailpit: { ports: !reset [] }
   web:
     ports: !reset []
     build:

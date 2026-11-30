@@ -2,7 +2,7 @@
   "info": {
     "name": "PeopleCore API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Generated from apps/api/src/apiSpec.ts. Run 'auth/login' first."
+    "description": "Generated from apps/api/src/apiSpec.ts. Run as the demo employee: `success` items must return their documented success (or documented state conflict); `forbidden` items must return exactly 403; `placeholder-negative` items use unresolved ids and must be rejected; `negative` items are explicit failure tests. Logout runs last."
   },
   "variable": [
     {
@@ -23,15 +23,15 @@
     },
     {
       "key": "id",
-      "value": ""
+      "value": "not-a-uuid"
     },
     {
       "key": "employeeId",
-      "value": ""
+      "value": "not-a-uuid"
     },
     {
       "key": "shiftId",
-      "value": ""
+      "value": "not-a-uuid"
     },
     {
       "key": "leaveTypeId",
@@ -39,7 +39,7 @@
     },
     {
       "key": "outboxId",
-      "value": ""
+      "value": "not-a-uuid"
     },
     {
       "key": "report",
@@ -51,7 +51,7 @@
       "name": "auth",
       "item": [
         {
-          "name": "POST /auth/login — Login",
+          "name": "[success] POST /auth/login — Login",
           "request": {
             "method": "POST",
             "header": [
@@ -76,7 +76,7 @@
               "mode": "raw",
               "raw": "{\n  \"email\": \"employee@peoplecore.test\",\n  \"password\": \"{{password}}\"\n}"
             },
-            "description": "Roles: public (rate-limited)\nErrors: 400 validation, 401 invalid credentials, 429"
+            "description": "Roles: public (rate-limited)\nErrors: 400 validation, 401 invalid credentials, 429\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -84,17 +84,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const j = pm.response.json();",
-                  "pm.collectionVariables.set('accessToken', j.accessToken);",
-                  "pm.collectionVariables.set('refreshToken', j.refreshToken);",
-                  "pm.test('login 200', () => pm.response.to.have.status(200));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const j = pm.response.json(); pm.collectionVariables.set('accessToken', j.accessToken); pm.collectionVariables.set('refreshToken', j.refreshToken);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /auth/refresh — Rotate refresh token (reuse revokes family)",
+          "name": "[success] POST /auth/refresh — Rotate refresh token (reuse revokes family)",
           "request": {
             "method": "POST",
             "header": [
@@ -119,7 +117,7 @@
               "mode": "raw",
               "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
             },
-            "description": "Roles: public\nErrors: 401"
+            "description": "Roles: public\nErrors: 401\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -127,54 +125,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const r = pm.response.json(); pm.collectionVariables.set('accessToken', r.accessToken); pm.collectionVariables.set('refreshToken', r.refreshToken);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /auth/logout — Revoke refresh-token family",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "content-type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "logout"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
-            },
-            "description": "Roles: public"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([204,400,401,403,404,429]).to.include(pm.response.code));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /auth/me — Current user",
+          "name": "[success] GET /auth/me — Current user",
           "request": {
             "method": "GET",
             "header": [
@@ -199,7 +158,7 @@
                 "me"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -207,7 +166,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
@@ -219,7 +179,7 @@
       "name": "employees",
       "item": [
         {
-          "name": "GET /departments — List departments with headcount",
+          "name": "[success] GET /departments — List departments with headcount",
           "request": {
             "method": "GET",
             "header": [
@@ -243,7 +203,7 @@
                 "departments"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -251,14 +211,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /departments — Create department",
+          "name": "[forbidden] POST /departments — Create department",
           "request": {
             "method": "POST",
             "header": [
@@ -286,7 +247,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Legal\"\n}"
             },
-            "description": "Roles: hr_officer, administrator\nErrors: 409 duplicate"
+            "description": "Roles: hr_officer, administrator\nErrors: 409 duplicate\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -294,14 +255,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /employees/directory — Minimal staff directory (paginated, searchable)",
+          "name": "[success] GET /employees/directory — Minimal staff directory (paginated, searchable)",
           "request": {
             "method": "GET",
             "header": [
@@ -326,7 +288,7 @@
                 "directory"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -334,14 +296,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /org/chart — Reporting hierarchy (recursive)",
+          "name": "[success] GET /org/chart — Reporting hierarchy (recursive)",
           "request": {
             "method": "GET",
             "header": [
@@ -366,7 +329,7 @@
                 "chart"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -374,14 +337,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /employees — Employee records (HR/admin all; manager = direct reports)",
+          "name": "[forbidden] GET /employees — Employee records (HR/admin all; manager = direct reports)",
           "request": {
             "method": "GET",
             "header": [
@@ -405,7 +368,7 @@
                 "employees"
               ]
             },
-            "description": "Roles: manager, hr_officer, administrator"
+            "description": "Roles: manager, hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -413,14 +376,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /employees/me — Own employee record",
+          "name": "[success] GET /employees/me — Own employee record",
           "request": {
             "method": "GET",
             "header": [
@@ -445,7 +409,7 @@
                 "me"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -453,14 +417,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /employees — Create employee (onboarding) with optional login account",
+          "name": "[forbidden] POST /employees — Create employee (onboarding) with optional login account",
           "request": {
             "method": "POST",
             "header": [
@@ -488,7 +453,7 @@
               "mode": "raw",
               "raw": "{\n  \"fullName\": \"Nina Newhire\",\n  \"email\": \"nina@peoplecore.test\",\n  \"hireDate\": \"2026-12-01\",\n  \"jobTitle\": \"Analyst\"\n}"
             },
-            "description": "Roles: hr_officer, administrator (privileged account roles: administrator only)\nErrors: 400, 409 duplicate email"
+            "description": "Roles: hr_officer, administrator (privileged account roles: administrator only)\nErrors: 400, 409 duplicate email\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -496,14 +461,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PATCH /accounts/{employeeId}/role — Change an account role (revokes tokens; audited)",
+          "name": "[placeholder-negative] PATCH /accounts/{employeeId}/role — Change an account role (revokes tokens; audited)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -533,7 +499,7 @@
               "mode": "raw",
               "raw": "{\n  \"role\": \"manager\"\n}"
             },
-            "description": "Roles: administrator\nErrors: 409 SELF_ROLE_CHANGE, 400 invalid role"
+            "description": "Roles: administrator\nErrors: 409 SELF_ROLE_CHANGE, 400 invalid role\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -541,14 +507,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /employees/{id} — Employee detail (self, direct manager, HR)",
+          "name": "[placeholder-negative] GET /employees/{id} — Employee detail (self, direct manager, HR)",
           "request": {
             "method": "GET",
             "header": [
@@ -573,7 +540,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Roles: any authenticated\nErrors: 404 if not visible"
+            "description": "Roles: any authenticated\nErrors: 404 if not visible\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -581,14 +548,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PATCH /employees/{id} — Update title/department/manager (cycle-checked)",
+          "name": "[placeholder-negative] PATCH /employees/{id} — Update title/department/manager (cycle-checked)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -617,7 +585,7 @@
               "mode": "raw",
               "raw": "{\n  \"jobTitle\": \"Senior Analyst\"\n}"
             },
-            "description": "Roles: hr_officer, administrator\nErrors: 400 REPORTING_CYCLE"
+            "description": "Roles: hr_officer, administrator\nErrors: 400 REPORTING_CYCLE\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -625,14 +593,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /employees/{id}/transition — Lifecycle transition (state machine)",
+          "name": "[placeholder-negative] POST /employees/{id}/transition — Lifecycle transition (state machine)",
           "request": {
             "method": "POST",
             "header": [
@@ -662,7 +631,7 @@
               "mode": "raw",
               "raw": "{\n  \"to\": \"offboarding\"\n}"
             },
-            "description": "Roles: hr_officer, administrator\nErrors: 409 INVALID_TRANSITION"
+            "description": "Roles: hr_officer, administrator\nErrors: 409 INVALID_TRANSITION\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -670,14 +639,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /employees/{id}/onboarding — Onboarding/offboarding checklist",
+          "name": "[placeholder-negative] GET /employees/{id}/onboarding — Onboarding/offboarding checklist",
           "request": {
             "method": "GET",
             "header": [
@@ -703,7 +673,7 @@
                 "onboarding"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -711,14 +681,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PATCH /onboarding-tasks/{id} — Complete checklist task",
+          "name": "[placeholder-negative] PATCH /onboarding-tasks/{id} — Complete checklist task",
           "request": {
             "method": "PATCH",
             "header": [
@@ -747,7 +718,7 @@
               "mode": "raw",
               "raw": "{\n  \"done\": true\n}"
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -755,7 +726,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -767,7 +739,7 @@
       "name": "attendance",
       "item": [
         {
-          "name": "GET /shifts — List shifts",
+          "name": "[success] GET /shifts — List shifts",
           "request": {
             "method": "GET",
             "header": [
@@ -791,7 +763,7 @@
                 "shifts"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -799,14 +771,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /shifts — Create shift (overnight when end<=start)",
+          "name": "[forbidden] POST /shifts — Create shift (overnight when end<=start)",
           "request": {
             "method": "POST",
             "header": [
@@ -834,7 +807,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Late\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"22:00\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"graceMinutes\": 10\n}"
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -842,14 +815,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /shifts/assignments — Assign shift to employee from a date",
+          "name": "[forbidden] POST /shifts/assignments — Assign shift to employee from a date",
           "request": {
             "method": "POST",
             "header": [
@@ -878,7 +852,7 @@
               "mode": "raw",
               "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"shiftId\": \"{{shiftId}}\",\n  \"effectiveFrom\": \"2026-12-01\"\n}"
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -886,14 +860,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /holidays — List holidays",
+          "name": "[success] GET /holidays — List holidays",
           "request": {
             "method": "GET",
             "header": [
@@ -917,7 +892,7 @@
                 "holidays"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -925,14 +900,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /holidays — Create holiday",
+          "name": "[forbidden] POST /holidays — Create holiday",
           "request": {
             "method": "POST",
             "header": [
@@ -960,7 +935,7 @@
               "mode": "raw",
               "raw": "{\n  \"date\": \"2026-12-25\",\n  \"name\": \"Year-end holiday\"\n}"
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -968,14 +943,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /attendance/check-in — Check in (server clock; shift-aware work date)",
+          "name": "[success] POST /attendance/check-in — Check in (server clock; shift-aware work date)",
           "request": {
             "method": "POST",
             "header": [
@@ -1000,7 +976,7 @@
                 "check-in"
               ]
             },
-            "description": "Roles: any authenticated\nErrors: 409 ALREADY_CHECKED_IN"
+            "description": "Roles: any authenticated\nErrors: 409 ALREADY_CHECKED_IN\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1008,14 +984,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 201/409', () => pm.expect([201,409]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /attendance/check-out — Check out (computes worked/late/overtime)",
+          "name": "[success] POST /attendance/check-out — Check out (computes worked/late/overtime)",
           "request": {
             "method": "POST",
             "header": [
@@ -1040,7 +1016,7 @@
                 "check-out"
               ]
             },
-            "description": "Roles: any authenticated\nErrors: 409 NOT_CHECKED_IN"
+            "description": "Roles: any authenticated\nErrors: 409 NOT_CHECKED_IN\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1048,14 +1024,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200/409', () => pm.expect([200,409]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /attendance — Attendance history (paginated)",
+          "name": "[success] GET /attendance — Attendance history (paginated)",
           "request": {
             "method": "GET",
             "header": [
@@ -1079,7 +1055,7 @@
                 "attendance"
               ]
             },
-            "description": "Roles: self; manager for reports; HR"
+            "description": "Roles: self; manager for reports; HR\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1087,14 +1063,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /attendance/corrections — Request correction",
+          "name": "[success] POST /attendance/corrections — Request correction",
           "request": {
             "method": "POST",
             "header": [
@@ -1123,7 +1100,7 @@
               "mode": "raw",
               "raw": "{\n  \"workDate\": \"2026-11-02\",\n  \"checkIn\": \"2026-11-02T03:30:00Z\",\n  \"checkOut\": \"2026-11-02T12:30:00Z\",\n  \"reason\": \"Forgot to check in\"\n}"
             },
-            "description": "Roles: any authenticated\nErrors: 409 ALREADY_PENDING"
+            "description": "Roles: any authenticated\nErrors: 409 ALREADY_PENDING\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1131,14 +1108,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 201/409', () => pm.expect([201,409]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /attendance/corrections — List corrections (mine / approvals)",
+          "name": "[success] GET /attendance/corrections — List corrections (mine / approvals)",
           "request": {
             "method": "GET",
             "header": [
@@ -1163,7 +1140,7 @@
                 "corrections"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1171,14 +1148,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /attendance/corrections/{id}/decision — Approve/reject correction (no self-approval)",
+          "name": "[placeholder-negative] POST /attendance/corrections/{id}/decision — Approve/reject correction (no self-approval)",
           "request": {
             "method": "POST",
             "header": [
@@ -1209,7 +1187,7 @@
               "mode": "raw",
               "raw": "{\n  \"decision\": \"approved\"\n}"
             },
-            "description": "Roles: manager (reports), hr_officer, administrator\nErrors: 403 SELF_APPROVAL, 409 ALREADY_DECIDED"
+            "description": "Roles: manager (reports), hr_officer, administrator\nErrors: 403 SELF_APPROVAL, 409 ALREADY_DECIDED\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1217,7 +1195,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -1229,7 +1208,7 @@
       "name": "leave",
       "item": [
         {
-          "name": "GET /leave/types — Leave types",
+          "name": "[success] GET /leave/types — Leave types",
           "request": {
             "method": "GET",
             "header": [
@@ -1254,7 +1233,7 @@
                 "types"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1262,14 +1241,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const t = pm.response.json().data.find((x) => x.code === 'AL'); pm.collectionVariables.set('leaveTypeId', t.id);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /leave/balances — Leave balances",
+          "name": "[success] GET /leave/balances — Leave balances",
           "request": {
             "method": "GET",
             "header": [
@@ -1294,7 +1274,7 @@
                 "balances"
               ]
             },
-            "description": "Roles: self; manager for reports; HR"
+            "description": "Roles: self; manager for reports; HR\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1302,14 +1282,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /leave/requests — Request leave (working days, overlap + balance checked)",
+          "name": "[success] POST /leave/requests — Request leave (working days, overlap + balance checked)",
           "request": {
             "method": "POST",
             "header": [
@@ -1338,7 +1319,7 @@
               "mode": "raw",
               "raw": "{\n  \"leaveTypeId\": \"{{leaveTypeId}}\",\n  \"startDate\": \"2027-03-01\",\n  \"endDate\": \"2027-03-02\",\n  \"reason\": \"Trip\"\n}"
             },
-            "description": "Roles: any authenticated\nErrors: 409 LEAVE_OVERLAP / INSUFFICIENT_BALANCE"
+            "description": "Roles: any authenticated\nErrors: 409 LEAVE_OVERLAP / INSUFFICIENT_BALANCE\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1346,14 +1327,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 201/409', () => pm.expect([201,409]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /leave/requests — Leave history / approvals queue",
+          "name": "[success] GET /leave/requests — Leave history / approvals queue",
           "request": {
             "method": "GET",
             "header": [
@@ -1378,7 +1359,7 @@
                 "requests"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1386,14 +1367,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /leave/requests/{id}/decision — Approve/reject (chain: >5 days needs HR)",
+          "name": "[placeholder-negative] POST /leave/requests/{id}/decision — Approve/reject (chain: >5 days needs HR)",
           "request": {
             "method": "POST",
             "header": [
@@ -1424,7 +1406,7 @@
               "mode": "raw",
               "raw": "{\n  \"decision\": \"approve\"\n}"
             },
-            "description": "Roles: manager (reports), hr_officer, administrator\nErrors: 403 SELF_APPROVAL/HR_APPROVAL_REQUIRED, 409 ALREADY_DECIDED"
+            "description": "Roles: manager (reports), hr_officer, administrator\nErrors: 403 SELF_APPROVAL/HR_APPROVAL_REQUIRED, 409 ALREADY_DECIDED\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1432,14 +1414,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /leave/requests/{id}/cancel — Cancel own request (restores balance)",
+          "name": "[placeholder-negative] POST /leave/requests/{id}/cancel — Cancel own request (restores balance)",
           "request": {
             "method": "POST",
             "header": [
@@ -1466,7 +1449,7 @@
                 "cancel"
               ]
             },
-            "description": "Roles: owner"
+            "description": "Roles: owner\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1474,7 +1457,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -1486,7 +1470,7 @@
       "name": "payroll",
       "item": [
         {
-          "name": "GET /employees/{id}/salary — Salary + components (restricted)",
+          "name": "[placeholder-negative] GET /employees/{id}/salary — Salary + components (restricted)",
           "request": {
             "method": "GET",
             "header": [
@@ -1512,7 +1496,7 @@
                 "salary"
               ]
             },
-            "description": "Roles: self, payroll_specialist, administrator\nErrors: 403 for HR/manager/others"
+            "description": "Roles: self, payroll_specialist, administrator\nErrors: 403 for HR/manager/others\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1520,14 +1504,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PUT /employees/{id}/salary — Set base monthly salary (decimal string)",
+          "name": "[placeholder-negative] PUT /employees/{id}/salary — Set base monthly salary (decimal string)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1557,7 +1542,7 @@
               "mode": "raw",
               "raw": "{\n  \"baseMonthly\": \"52000.00\"\n}"
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1565,14 +1550,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /employees/{id}/salary-components — Add allowance/deduction",
+          "name": "[placeholder-negative] POST /employees/{id}/salary-components — Add allowance/deduction",
           "request": {
             "method": "POST",
             "header": [
@@ -1602,7 +1588,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Meal\",\n  \"kind\": \"allowance\",\n  \"calc\": \"fixed\",\n  \"value\": \"1500\"\n}"
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1610,14 +1596,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "DELETE /salary-components/{id} — Remove component",
+          "name": "[placeholder-negative] DELETE /salary-components/{id} — Remove component",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1642,7 +1629,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1650,14 +1637,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([204,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /payroll/runs — Run payroll for a month (idempotent; Idempotency-Key header optional)",
+          "name": "[forbidden] POST /payroll/runs — Run payroll for a month (idempotent; Idempotency-Key header optional)",
           "request": {
             "method": "POST",
             "header": [
@@ -1686,7 +1674,7 @@
               "mode": "raw",
               "raw": "{\n  \"year\": 2026,\n  \"month\": 10\n}"
             },
-            "description": "Roles: payroll_specialist, administrator\nErrors: 409 RUN_IN_PROGRESS, 400 FUTURE_PERIOD, 502 engine down"
+            "description": "Roles: payroll_specialist, administrator\nErrors: 409 RUN_IN_PROGRESS, 400 FUTURE_PERIOD, 502 engine down\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1694,14 +1682,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,409,502,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payroll/runs — List runs",
+          "name": "[forbidden] GET /payroll/runs — List runs",
           "request": {
             "method": "GET",
             "header": [
@@ -1726,7 +1715,7 @@
                 "runs"
               ]
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1734,14 +1723,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payroll/runs/{id} — Run detail + payslip totals",
+          "name": "[placeholder-negative] GET /payroll/runs/{id} — Run detail + payslip totals",
           "request": {
             "method": "GET",
             "header": [
@@ -1767,7 +1757,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1775,14 +1765,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payroll/runs/{id}/export — MOCK bank file (CSV)",
+          "name": "[placeholder-negative] GET /payroll/runs/{id}/export — MOCK bank file (CSV)",
           "request": {
             "method": "GET",
             "header": [
@@ -1809,7 +1800,7 @@
                 "export"
               ]
             },
-            "description": "Roles: payroll_specialist, administrator\nErrors: 404 EXPORT_NOT_READY"
+            "description": "Roles: payroll_specialist, administrator\nErrors: 404 EXPORT_NOT_READY\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1817,14 +1808,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /payroll/runs/{id}/void — Void a completed run (before export) so the period can be re-run",
+          "name": "[placeholder-negative] POST /payroll/runs/{id}/void — Void a completed run (before export) so the period can be re-run",
           "request": {
             "method": "POST",
             "header": [
@@ -1855,7 +1847,7 @@
               "mode": "raw",
               "raw": "{\n  \"reason\": \"Misconfigured provident-fund component\"\n}"
             },
-            "description": "Roles: administrator\nErrors: 409 ALREADY_EXPORTED"
+            "description": "Roles: administrator\nErrors: 409 ALREADY_EXPORTED\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1863,14 +1855,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payroll/summary — Recent run summary",
+          "name": "[forbidden] GET /payroll/summary — Recent run summary",
           "request": {
             "method": "GET",
             "header": [
@@ -1895,7 +1888,7 @@
                 "summary"
               ]
             },
-            "description": "Roles: payroll_specialist, administrator"
+            "description": "Roles: payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1903,14 +1896,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payslips — Own payslips (payroll/admin may pass employeeId)",
+          "name": "[success] GET /payslips — Own payslips (payroll/admin may pass employeeId)",
           "request": {
             "method": "GET",
             "header": [
@@ -1934,7 +1928,7 @@
                 "payslips"
               ]
             },
-            "description": "Roles: self, payroll_specialist, administrator"
+            "description": "Roles: self, payroll_specialist, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1942,14 +1936,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /payslips/{id} — Payslip detail",
+          "name": "[placeholder-negative] GET /payslips/{id} — Payslip detail",
           "request": {
             "method": "GET",
             "header": [
@@ -1974,7 +1969,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Roles: owner, payroll_specialist, administrator\nErrors: 404 for others"
+            "description": "Roles: owner, payroll_specialist, administrator\nErrors: 404 for others\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -1982,7 +1977,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -1994,7 +1990,7 @@
       "name": "performance",
       "item": [
         {
-          "name": "POST /performance/reviews — Create review (draft)",
+          "name": "[forbidden] POST /performance/reviews — Create review (draft)",
           "request": {
             "method": "POST",
             "header": [
@@ -2023,7 +2019,7 @@
               "mode": "raw",
               "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"period\": \"2026-H2\",\n  \"rating\": 4,\n  \"comments\": \"Strong delivery this period.\"\n}"
             },
-            "description": "Roles: manager (reports), hr_officer, administrator"
+            "description": "Roles: manager (reports), hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2031,14 +2027,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /performance/reviews — Own (non-draft) or team reviews",
+          "name": "[success] GET /performance/reviews — Own (non-draft) or team reviews",
           "request": {
             "method": "GET",
             "header": [
@@ -2063,7 +2060,7 @@
                 "reviews"
               ]
             },
-            "description": "Roles: any authenticated"
+            "description": "Roles: any authenticated\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2071,14 +2068,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /performance/reviews/{id}/submit — Submit review",
+          "name": "[placeholder-negative] POST /performance/reviews/{id}/submit — Submit review",
           "request": {
             "method": "POST",
             "header": [
@@ -2105,7 +2103,7 @@
                 "submit"
               ]
             },
-            "description": "Roles: reviewer, HR"
+            "description": "Roles: reviewer, HR\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2113,14 +2111,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /performance/reviews/{id}/acknowledge — Employee acknowledges",
+          "name": "[placeholder-negative] POST /performance/reviews/{id}/acknowledge — Employee acknowledges",
           "request": {
             "method": "POST",
             "header": [
@@ -2147,7 +2146,7 @@
                 "acknowledge"
               ]
             },
-            "description": "Roles: reviewed employee"
+            "description": "Roles: reviewed employee\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2155,7 +2154,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -2167,7 +2167,7 @@
       "name": "documents",
       "item": [
         {
-          "name": "POST /documents — Upload (base64, <=1MB, type-checked)",
+          "name": "[success] POST /documents — Upload (base64, <=1MB, type-checked)",
           "request": {
             "method": "POST",
             "header": [
@@ -2195,7 +2195,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"note.txt\",\n  \"mime\": \"text/plain\",\n  \"contentBase64\": \"aGVsbG8gUGVvcGxlQ29yZQ==\",\n  \"visibility\": \"employee\"\n}"
             },
-            "description": "Roles: self; HR for others\nErrors: 413, 400"
+            "description": "Roles: self; HR for others\nErrors: 413, 400\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2203,14 +2203,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([201,400,401,403,404,413,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 201', () => pm.expect([201]).to.include(pm.response.code));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /documents — List documents (visibility-filtered)",
+          "name": "[success] GET /documents — List documents (visibility-filtered)",
           "request": {
             "method": "GET",
             "header": [
@@ -2234,7 +2234,7 @@
                 "documents"
               ]
             },
-            "description": "Roles: self; HR"
+            "description": "Roles: self; HR\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2242,14 +2242,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /documents/{id}/download — Download (private, audited)",
+          "name": "[placeholder-negative] GET /documents/{id}/download — Download (private, audited)",
           "request": {
             "method": "GET",
             "header": [
@@ -2275,7 +2276,7 @@
                 "download"
               ]
             },
-            "description": "Roles: owner if visibility=employee; HR\nErrors: 404 for others"
+            "description": "Roles: owner if visibility=employee; HR\nErrors: 404 for others\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2283,14 +2284,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "DELETE /documents/{id} — Delete document",
+          "name": "[placeholder-negative] DELETE /documents/{id} — Delete document",
           "request": {
             "method": "DELETE",
             "header": [
@@ -2315,7 +2317,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2323,7 +2325,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([204,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -2335,7 +2338,7 @@
       "name": "admin",
       "item": [
         {
-          "name": "GET /audit-logs — Audit trail",
+          "name": "[forbidden] GET /audit-logs — Audit trail",
           "request": {
             "method": "GET",
             "header": [
@@ -2359,7 +2362,7 @@
                 "audit-logs"
               ]
             },
-            "description": "Roles: administrator"
+            "description": "Roles: administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2367,14 +2370,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /admin/job-failures — Permanently failed jobs",
+          "name": "[forbidden] GET /admin/job-failures — Permanently failed jobs",
           "request": {
             "method": "GET",
             "header": [
@@ -2399,7 +2403,7 @@
                 "job-failures"
               ]
             },
-            "description": "Roles: administrator"
+            "description": "Roles: administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2407,14 +2411,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /admin/job-failures/{id}/retry — Replay failed job (atomic claim)",
+          "name": "[placeholder-negative] POST /admin/job-failures/{id}/retry — Replay failed job (atomic claim)",
           "request": {
             "method": "POST",
             "header": [
@@ -2441,7 +2446,7 @@
                 "retry"
               ]
             },
-            "description": "Roles: administrator\nErrors: 409 ALREADY_RESOLVED"
+            "description": "Roles: administrator\nErrors: 409 ALREADY_RESOLVED\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2449,14 +2454,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([202,400,401,403,404,409,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /admin/outbox — Email/calendar outbox (MOCK provider)",
+          "name": "[forbidden] GET /admin/outbox — Email/calendar outbox (MOCK provider)",
           "request": {
             "method": "GET",
             "header": [
@@ -2481,7 +2487,7 @@
                 "outbox"
               ]
             },
-            "description": "Roles: administrator"
+            "description": "Roles: administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2489,14 +2495,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /admin/outbox/sweep — Trigger outbox sweep",
+          "name": "[forbidden] POST /admin/outbox/sweep — Trigger outbox sweep",
           "request": {
             "method": "POST",
             "header": [
@@ -2522,7 +2529,7 @@
                 "sweep"
               ]
             },
-            "description": "Roles: administrator"
+            "description": "Roles: administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2530,7 +2537,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([202,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[forbidden] status is exactly one of 403', () => pm.expect([403]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -2542,17 +2550,13 @@
       "name": "integrations",
       "item": [
         {
-          "name": "POST /integrations/webhooks/delivery — Delivery webhook (HMAC x-signature: sha256=..., idempotent by eventId)",
+          "name": "[public-negative] POST /integrations/webhooks/delivery — Delivery webhook (HMAC x-signature: sha256=..., idempotent by eventId)",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "content-type",
                 "value": "application/json"
-              },
-              {
-                "key": "authorization",
-                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2572,7 +2576,7 @@
               "mode": "raw",
               "raw": "{\n  \"eventId\": \"evt-00000001\",\n  \"outboxId\": \"{{outboxId}}\",\n  \"status\": \"delivered\"\n}"
             },
-            "description": "Roles: provider (signature)\nErrors: 401 INVALID_SIGNATURE"
+            "description": "Roles: provider (signature)\nErrors: 401 INVALID_SIGNATURE\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2580,7 +2584,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[public-negative] status is exactly one of 401', () => pm.expect([401]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
                 ]
               }
             }
@@ -2592,7 +2597,7 @@
       "name": "analytics",
       "item": [
         {
-          "name": "GET /analytics/{report} — Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition",
+          "name": "[placeholder-negative] GET /analytics/{report} — Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition",
           "request": {
             "method": "GET",
             "header": [
@@ -2617,7 +2622,7 @@
                 "{{report}}"
               ]
             },
-            "description": "Roles: hr_officer, administrator"
+            "description": "Roles: hr_officer, administrator\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
           },
           "event": [
             {
@@ -2625,7 +2630,422 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([200,400,401,403,404,429]).to.include(pm.response.code));"
+                  "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
+                  "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "negative",
+      "item": [
+        {
+          "name": "[negative] login with wrong password -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"employee@peoplecore.test\",\"password\":\"definitely-wrong-password\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 401', () => pm.response.to.have.status(401));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] login with invalid body -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"not-an-email\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 400', () => pm.response.to.have.status(400));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] protected route without token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/directory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employees",
+                "directory"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 401', () => pm.response.to.have.status(401));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] employee lists employee records -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employees"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 403', () => pm.response.to.have.status(403));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] employee runs payroll -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payroll/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payroll",
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"year\":2025,\"month\":1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 403', () => pm.response.to.have.status(403));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] employee reads audit log -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 403', () => pm.response.to.have.status(403));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] leave request with reversed dates -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leave/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leave",
+                "requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leaveTypeId\":\"00000000-0000-4000-8000-000000000000\",\"startDate\":\"2027-03-10\",\"endDate\":\"2027-03-09\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 400', () => pm.response.to.have.status(400));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] invalid document type -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"a.exe\",\"mime\":\"application/x-msdownload\",\"contentBase64\":\"TVo=\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 400', () => pm.response.to.have.status(400));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[negative] unknown route -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "does-not-exist"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('negative case returns exactly 404', () => pm.response.to.have.status(404));",
+                  "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zz-session-end",
+      "item": [
+        {
+          "name": "[success] POST /auth/logout — Revoke refresh-token family",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "description": "Roles: public\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[success] status is exactly one of 204', () => pm.expect([204]).to.include(pm.response.code));"
                 ]
               }
             }

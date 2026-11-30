@@ -39,6 +39,11 @@ export function zonedTimeToUtc(date: string, time: string, tz: string): Date {
   let t = guess - off1;
   const off2 = tzOffsetMs(t, tz);
   if (off2 !== off1) t = guess - off2;
+  // DST policy: AMBIGUOUS wall times (fall-back overlap) resolve to the FIRST occurrence (earlier instant, pre-transition offset);
+  // NON-EXISTENT wall times (spring-forward gap) are interpreted with the pre-transition offset, i.e. they land `gap` later (02:30 -> 03:30).
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t));
+  const g = (k: string) => Number(parts.find((p) => p.type === k)!.value);
+  if (g("hour") !== hh || g("minute") !== mm || g("day") !== d) t = guess - tzOffsetMs(guess - 86_400_000, tz);
   return new Date(t);
 }
 /** Calendar date of an instant as seen in `tz`. */

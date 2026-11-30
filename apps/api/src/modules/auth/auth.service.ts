@@ -29,6 +29,7 @@ export class AuthService {
       userId: user.id,
       role: user.role,
       employeeId: user.employeeId,
+      sid: familyId,
     });
     return { accessToken, refreshToken, tokenType: "Bearer" as const, expiresIn: this.cfg.ACCESS_TTL_SECONDS };
   }

@@ -5,8 +5,8 @@ import type { Role } from "../types.js";
 import type { Db } from "../db/client.js";
 import { q1, sql } from "../lib/sql.js";
 
-export function signAccessToken(secret: string, ttl: number, p: { userId: string; role: Role; employeeId: string | null }) {
-  return jwt.sign({ role: p.role, eid: p.employeeId }, secret, { subject: p.userId, expiresIn: ttl, algorithm: "HS256", issuer: "peoplecore" });
+export function signAccessToken(secret: string, ttl: number, p: { userId: string; role: Role; employeeId: string | null; sid: string }) {
+  return jwt.sign({ role: p.role, eid: p.employeeId, sid: p.sid }, secret, { subject: p.userId, expiresIn: ttl, algorithm: "HS256", issuer: "peoplecore" });
 }
 
 export const authenticate = (secret: string, db: Db): RequestHandler => async (req, _res, next) => {
@@ -15,8 +15,9 @@ export const authenticate = (secret: string, db: Db): RequestHandler => async (r
   try {
     const p = jwt.verify(header.slice(7), secret, { algorithms: ["HS256"], issuer: "peoplecore" }) as jwt.JwtPayload;
     // Revocation: a disabled/terminated account or a changed role invalidates already-issued access tokens immediately.
-    const u = await q1<{ active: boolean; role: Role; employeeId: string | null }>(db, sql`select active, role, employee_id from users where id = ${String(p.sub)}`);
-    if (!u || !u.active || u.role !== p.role) return next(new HttpError(401, "INVALID_TOKEN", "Invalid or expired token"));
+    const u = await q1<{ active: boolean; role: Role; employeeId: string | null; live: boolean }>(db, sql`select active, role, employee_id, exists (select 1 from refresh_tokens t where t.family_id = ${String(p.sid)}::uuid and t.revoked_at is null and t.expires_at > now()) as live from users where id = ${String(p.sub)}`);
+    // `live`: logout (or reuse detection / termination) revokes the session's refresh family, which kills its access tokens immediately.
+    if (!u || !u.active || u.role !== p.role || !u.live) return next(new HttpError(401, "INVALID_TOKEN", "Invalid or expired token"));
     req.auth = { userId: String(p.sub), role: u.role, employeeId: u.employeeId };
     next();
   } catch {

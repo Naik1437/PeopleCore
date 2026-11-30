@@ -10,7 +10,8 @@ import { me, requireUuid } from "../../lib/access.js";
 import { audit } from "../../lib/audit.js";
 import { enqueue } from "../../lib/outbox.js";
 import { offset, pageQuery, paged } from "../../lib/pagination.js";
-import { isUniqueViolation, q, q1, sql } from "../../lib/sql.js";
+import { q, q1, sql } from "../../lib/sql.js";
+import { applyDeliveryEvent } from "../../jobs/handlers.js";
 
 export function verifySignature(secret: string, rawBody: string, signature: string | undefined): boolean {
   if (!signature?.startsWith("sha256=")) return false;
@@ -44,12 +45,18 @@ export function adminRouter(db: Db, cfg: Config, queue: Queue | null) {
     if (f.resolvedAt) throw new HttpError(409, "ALREADY_RESOLVED", "Failure already resolved");
     const name = f.payload?.name;
     if (!queue || !name || !["outbox.deliver", "payroll.export", "outbox.sweep"].includes(name)) throw new HttpError(422, "NOT_RECOVERABLE", "This failure cannot be replayed automatically");
-    // Claim first (atomic) so two admins cannot double-replay; handlers are idempotent regardless.
-    const claimed = await q1(db, sql`update job_failures set resolved_at = now() where id = ${id} and resolved_at is null returning id`);
-    if (!claimed) throw new HttpError(409, "ALREADY_RESOLVED", "Failure already resolved");
-    await queue.add(name, f.payload?.data ?? {}, { attempts: 3, backoff: { type: "exponential", delay: 2000 } });
-    await audit(db, req, { action: "job.retry", resource: "job_failure", resourceId: id, metadata: { name } });
-    res.status(202).json({ data: { id, requeued: name } });
+    // Durable retry INTENT first (atomic claim). The failure is NOT resolved here: the worker marks it resolved only after the replayed job
+    // succeeds, and the scheduled sweep re-enqueues any intent whose enqueue was lost (Redis outage / crash).
+    const claimed = await q1(db, sql`update job_failures set retry_requested_at = now(), retry_enqueued_at = null where id = ${id} and resolved_at is null and retry_requested_at is null returning id`);
+    if (!claimed) throw new HttpError(409, "RETRY_ALREADY_REQUESTED", "A retry is already requested or the failure is resolved");
+    await audit(db, req, { action: "job.retry.requested", resource: "job_failure", resourceId: id, metadata: { name } });
+    try {
+      await queue.add(name, { ...(f.payload?.data ?? {}), __failureId: id }, { attempts: 3, backoff: { type: "exponential", delay: 2000 } });
+      await db.execute(sql`update job_failures set retry_enqueued_at = now() where id = ${id}`);
+    } catch {
+      throw new HttpError(503, "QUEUE_UNAVAILABLE", "Retry recorded; it will be queued automatically when the queue is available");
+    }
+    res.status(202).json({ data: { id, requeued: name, state: "retry_enqueued" } });
   });
 
   r.get("/admin/outbox", requireRole("administrator"), async (req, res) => {
@@ -74,14 +81,7 @@ export function webhookRouter(db: Db, cfg: Config) {
     if (!verifySignature(cfg.WEBHOOK_SECRET, body, req.header("x-signature") ?? undefined)) throw new HttpError(401, "INVALID_SIGNATURE", "Invalid webhook signature");
     let evt: { eventId: string; outboxId: string; status: string };
     try { evt = z.object({ eventId: z.string().min(8).max(100), outboxId: z.string().uuid(), status: z.enum(["delivered", "bounced"]) }).parse(JSON.parse(body)); } catch { throw new HttpError(400, "VALIDATION_ERROR", "Invalid webhook payload"); }
-    try {
-      await db.execute(sql`insert into webhook_events (event_id) values (${evt.eventId})`);
-    } catch (e) {
-      if (isUniqueViolation(e)) return void res.status(200).json({ data: { duplicate: true } });
-      throw e;
-    }
-    await db.execute(sql`update outbox set delivery_status = ${evt.status} where id = ${evt.outboxId}`);
-    res.status(200).json({ data: { duplicate: false } });
+    res.status(200).json({ data: await applyDeliveryEvent(db, evt) });
   });
 
   return r;

@@ -1,3 +1,4 @@
+import { SCHEMAS, bodySchema, responseSchema } from "./apiSchemas.js";
 // Single registry feeding OpenAPI, the Postman collection and the route-existence contract test.
 export interface Op {
   m: "get" | "post" | "put" | "patch" | "delete";
@@ -86,8 +87,8 @@ export function buildOpenApi() {
   const paths: Record<string, Record<string, unknown>> = {};
   for (const o of OPS) {
     const params = [
-      ...(o.p.match(/\{(\w+)\}/g) ?? []).map((n) => ({ name: n.slice(1, -1), in: "path", required: true, schema: { type: "string" } })),
-      ...(o.query ?? []).map((n) => ({ name: n, in: "query", required: false, schema: { type: "string" } })),
+      ...(o.p.match(/\{(\w+)\}/g) ?? []).map((n) => ({ name: n.slice(1, -1), in: "path", required: true, schema: n === "{report}" ? { type: "string", enum: ["summary", "headcount", "attendance-trends", "leave-utilization", "hiring-trends", "attrition"] } : { type: "string", format: "uuid" } })),
+      ...(o.query ?? []).map((n) => ({ name: n, in: "query", required: false, schema: ["page", "pageSize", "months", "year"].includes(n) ? { type: "integer", minimum: 1 } : ["from", "to", "as_of"].includes(n) ? { type: "string", format: "date" } : { type: "string" } })),
     ];
     (paths[o.p] ??= {})[o.m] = {
       tags: [o.tag],
@@ -95,39 +96,77 @@ export function buildOpenApi() {
       description: `Allowed roles: ${o.roles}.${o.errors ? ` Errors: ${o.errors}.` : ""} Authorization is enforced server-side.`,
       parameters: params,
       ...(o.p.startsWith("/auth/") && o.p !== "/auth/me" || o.p.includes("webhooks") ? {} : { security: [{ bearer: [] }] }),
-      ...(o.body ? { requestBody: { required: true, content: { "application/json": { schema: { type: "object" }, example: o.body } } } } : {}),
-      responses: { [okStatus(o)]: { description: o.m === "get" ? "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)" : "Success" }, ...Object.fromEntries(documented(o).map((c) => [c, err])) },
+      ...(o.body ? { requestBody: { required: true, content: { "application/json": { schema: bodySchema(o.body), example: o.body } } } } : {}),
+      responses: { [okStatus(o)]: { description: o.m === "get" ? "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)" : "Success", ...(responseSchema(`${o.m} ${o.p}`) ? { content: { "application/json": { schema: responseSchema(`${o.m} ${o.p}`) } } } : {}) }, ...Object.fromEntries(documented(o).map((c) => [c, err])) },
     };
   }
   return {
     openapi: "3.0.3",
     info: { title: "PeopleCore API", version: "1.0.0", description: "HRMS business API. Synthetic data only. Error format: {error:{code,message,details?,requestId}}. Lists: {data,meta:{page,pageSize,total,totalPages}}. Money is always a decimal string." },
     servers: [{ url: "/api/v1" }],
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } }, schemas: { Error: { type: "object", properties: { error: { type: "object", properties: { code: { type: "string" }, message: { type: "string" }, details: {}, requestId: { type: "string" } } } } } } },
+    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } }, schemas: SCHEMAS },
     paths,
   };
 }
 
+/** Expected outcome when the collection runs as the demo EMPLOYEE (the login in this collection). */
+export function expectation(o: Op): { kind: "success" | "forbidden" | "placeholder-negative" | "public-negative"; codes: number[] } {
+  const ok = okStatus(o);
+  if (o.p.includes("webhooks")) return { kind: "public-negative", codes: [401] }; // no signature supplied -> must be rejected
+  if (o.p.includes("{")) return { kind: "placeholder-negative", codes: [400, 403, 404] }; // unresolved {{id}} placeholder: must be rejected, never 2xx/5xx
+  const open = /any authenticated|self|owner|public|reviewed employee|reviewer/.test(o.roles);
+  if (!open) return { kind: "forbidden", codes: [403] };
+  return { kind: "success", codes: [ok, ...(o.errors?.includes("409") ? [409] : [])] };
+}
+
 export function buildPostman() {
   const groups = new Map<string, unknown[]>();
-  for (const o of OPS) {
+  const script = (lines: string[]) => [{ listen: "test", script: { type: "text/javascript", exec: lines } }];
+  const mk = (o: Op) => {
     const url = `{{baseUrl}}/api/v1${o.p.replace(/\{(\w+)\}/g, "{{$1}}")}`;
-    const item = {
-      name: `${o.m.toUpperCase()} ${o.p} — ${o.s}`,
+    const ex = expectation(o);
+    const shape = responseSchema(`${o.m} ${o.p}`) as { properties?: Record<string, unknown> } | undefined;
+    const tests = [
+      `pm.test('[${ex.kind}] status is exactly one of ${ex.codes.join("/")}', () => pm.expect([${ex.codes.join(",")}]).to.include(pm.response.code));`,
+      ...(ex.kind === "success" && o.m === "get" && shape?.properties?.data ? ["pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"] : []),
+      ...(ex.kind !== "success" ? ["pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"] : []),
+      ...(o.p === "/auth/login" ? ["const j = pm.response.json(); pm.collectionVariables.set('accessToken', j.accessToken); pm.collectionVariables.set('refreshToken', j.refreshToken);"] : []),
+      ...(o.p === "/leave/types" ? ["const t = pm.response.json().data.find((x) => x.code === 'AL'); pm.collectionVariables.set('leaveTypeId', t.id);"] : []),
+      ...(o.p === "/auth/refresh" ? ["const r = pm.response.json(); pm.collectionVariables.set('accessToken', r.accessToken); pm.collectionVariables.set('refreshToken', r.refreshToken);"] : []),
+    ];
+    return {
+      name: `[${ex.kind}] ${o.m.toUpperCase()} ${o.p} — ${o.s}`,
       request: {
         method: o.m.toUpperCase(),
-        header: [{ key: "content-type", value: "application/json" }, ...(o.p.startsWith("/auth/") && o.p !== "/auth/me" ? [] : [{ key: "authorization", value: "Bearer {{accessToken}}" }])],
-        url: { raw: url + (o.query?.length ? `?${o.query[0]}=` : ""), host: ["{{baseUrl}}"], path: ["api", "v1", ...o.p.split("/").filter(Boolean).map((s) => s.replace(/\{(\w+)\}/g, "{{$1}}"))] },
+        header: [{ key: "content-type", value: "application/json" }, ...(o.p.startsWith("/auth/") && o.p !== "/auth/me" || o.p.includes("webhooks") ? [] : [{ key: "authorization", value: "Bearer {{accessToken}}" }])],
+        url: { raw: url + (o.query?.length ? `?${o.query[0]}=` : ""), host: ["{{baseUrl}}"], path: ["api", "v1", ...o.p.split("/").filter(Boolean).map((x) => x.replace(/\{(\w+)\}/g, "{{$1}}"))] },
         ...(o.body ? { body: { mode: "raw", raw: JSON.stringify(o.body, null, 2) } } : {}),
-        description: `Roles: ${o.roles}${o.errors ? `\nErrors: ${o.errors}` : ""}`,
+        description: `Roles: ${o.roles}${o.errors ? `\nErrors: ${o.errors}` : ""}\nCollection runs as the demo EMPLOYEE, so role-restricted operations are expected to return 403.`,
       },
-      event: o.p === "/auth/login" ? [{ listen: "test", script: { type: "text/javascript", exec: ["const j = pm.response.json();", "pm.collectionVariables.set('accessToken', j.accessToken);", "pm.collectionVariables.set('refreshToken', j.refreshToken);", "pm.test('login 200', () => pm.response.to.have.status(200));"] } }] : [{ listen: "test", script: { type: "text/javascript", exec: [`pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([${[okStatus(o), ...documented(o), 429].join(",")}]).to.include(pm.response.code));`] } }],
+      event: script(tests),
     };
-    (groups.get(o.tag) ?? groups.set(o.tag, []).get(o.tag)!).push(item);
-  }
+  };
+  for (const o of OPS.filter((x) => x.p !== "/auth/logout")) (groups.get(o.tag) ?? groups.set(o.tag, []).get(o.tag)!).push(mk(o));
+  const neg = (name: string, method: string, path: string, code: number, body?: object, auth = true) => ({
+    name: `[negative] ${name} -> ${code}`,
+    request: { method, header: [{ key: "content-type", value: "application/json" }, ...(auth ? [{ key: "authorization", value: "Bearer {{accessToken}}" }] : [])], url: { raw: `{{baseUrl}}/api/v1${path}`, host: ["{{baseUrl}}"], path: ["api", "v1", ...path.split("/").filter(Boolean)] }, ...(body ? { body: { mode: "raw", raw: JSON.stringify(body) } } : {}) },
+    event: script([`pm.test('negative case returns exactly ${code}', () => pm.response.to.have.status(${code}));`, "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"]),
+  });
+  groups.set("negative", [
+    neg("login with wrong password", "POST", "/auth/login", 401, { email: "employee@peoplecore.test", password: "definitely-wrong-password" }, false),
+    neg("login with invalid body", "POST", "/auth/login", 400, { email: "not-an-email" }, false),
+    neg("protected route without token", "GET", "/employees/directory", 401, undefined, false),
+    neg("employee lists employee records", "GET", "/employees", 403),
+    neg("employee runs payroll", "POST", "/payroll/runs", 403, { year: 2025, month: 1 }),
+    neg("employee reads audit log", "GET", "/audit-logs", 403),
+    neg("leave request with reversed dates", "POST", "/leave/requests", 400, { leaveTypeId: "00000000-0000-4000-8000-000000000000", startDate: "2027-03-10", endDate: "2027-03-09" }),
+    neg("invalid document type", "POST", "/documents", 400, { name: "a.exe", mime: "application/x-msdownload", contentBase64: "TVo=" }),
+    neg("unknown route", "GET", "/does-not-exist", 404),
+  ]);
+  groups.set("zz-session-end", [mk(OPS.find((x) => x.p === "/auth/logout")!)]);
   return {
-    info: { name: "PeopleCore API", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", description: "Generated from apps/api/src/apiSpec.ts. Run 'auth/login' first." },
-    variable: ["baseUrl:http://localhost:4070", "password:", "accessToken:", "refreshToken:", "id:", "employeeId:", "shiftId:", "leaveTypeId:", "outboxId:", "report:summary"].map((s) => { const [key, ...v] = s.split(":"); return { key, value: v.join(":") }; }),
+    info: { name: "PeopleCore API", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json", description: "Generated from apps/api/src/apiSpec.ts. Run as the demo employee: `success` items must return their documented success (or documented state conflict); `forbidden` items must return exactly 403; `placeholder-negative` items use unresolved ids and must be rejected; `negative` items are explicit failure tests. Logout runs last." },
+    variable: ["baseUrl:http://localhost:4070", "password:", "accessToken:", "refreshToken:", "id:not-a-uuid", "employeeId:not-a-uuid", "shiftId:not-a-uuid", "leaveTypeId:", "outboxId:not-a-uuid", "report:summary"].map((x) => { const [key, ...v] = x.split(":"); return { key, value: v.join(":") }; }),
     item: [...groups].map(([name, item]) => ({ name, item })),
   };
 }
