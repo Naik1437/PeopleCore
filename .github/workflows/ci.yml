@@ -109,14 +109,3 @@ jobs:
           curl -sf localhost:8025/livez >/dev/null && echo 'sandbox smtp up'
           curl -sf localhost:4070/ready && curl -sf localhost:3070/api/health && curl -sf localhost:8070/health && curl -sf localhost:8071/health
           docker compose down -v
-
-  deploy:
-    # Approval-controlled: the `production` environment must have required reviewers configured in repo settings.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [node, python, security, docker]
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - name: Deploy (placeholder until hosting is provisioned; see DEPLOYMENT_CHECKLIST.md)
-        run: echo "Deployment not yet configured - no secrets/targets provisioned."

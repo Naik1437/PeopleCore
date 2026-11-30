@@ -1,0 +1,37 @@
+name: Deploy production
+# Approval-controlled deployment: runs only after CI succeeded on main (or manual dispatch) and then WAITS for a required reviewer on the
+# `production` environment before the job (and its secrets) starts. Branch protection on main is untouched; nothing deploys from a PR branch.
+on:
+  workflow_run: { workflows: ["CI"], types: [completed], branches: [main] }
+  workflow_dispatch: {}
+permissions: { contents: read, deployments: write }
+concurrency: { group: deploy-production, cancel-in-progress: false }
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: { name: production, url: "${{ vars.PRODUCTION_URL }}" }
+    timeout-minutes: 25
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Guard (main only, token present)
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then echo "::error::deploys run from main only"; exit 1; fi
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::VERCEL_TOKEN secret is not configured (create a Vercel token in the dashboard and add it as a repository secret)"; exit 1; }
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - name: Deploy to Vercel (project settings and env vars already live in Vercel)
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Post-deploy smoke test
+        run: |
+          for i in $(seq 1 12); do
+            h=$(curl -s -m 30 "${{ vars.PRODUCTION_URL }}/ready" || true)
+            if echo "$h" | grep -q '"status":"ready"'; then echo "ready: $h"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::production not ready after deploy"; exit 1

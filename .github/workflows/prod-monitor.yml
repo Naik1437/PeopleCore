@@ -1,0 +1,50 @@
+name: Production monitor
+# Every 15 minutes: public HTTPS, API liveness/readiness (Postgres + Redis), docs and web app.
+# Opens ONE GitHub issue (label prod-down) when a check fails (GitHub emails the owner/watchers) and closes it on recovery.
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch: {}
+  pull_request:
+    paths: [".github/workflows/prod-monitor.yml"]
+permissions: { contents: read, issues: write }
+concurrency: { group: prod-monitor, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { URL: "${{ vars.PRODUCTION_URL }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - name: Probe production (3 tries each to ride out cold starts)
+        id: probe
+        run: |
+          fail=0; report=""
+          probe() {
+            name=$1; path=$2; want=$3; code=000
+            for i in 1 2 3; do
+              code=$(curl -s -o /tmp/body -m 30 -w '%{http_code}' "$URL$path" || true)
+              if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then break; fi
+              sleep 5
+            done
+            if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then echo "OK   $name ($code)"; else echo "FAIL $name ($code)"; report="$report- $name: HTTP $code; "; fail=1; fi
+          }
+          probe "web home" "/" "PeopleCore"
+          probe "api liveness" "/health" '"status":"ok"'
+          probe "api readiness (postgres+redis)" "/ready" '"status":"ready"'
+          probe "swagger docs" "/docs/" "swagger"
+          if curl -sI -m 20 "$URL/" | grep -qi strict-transport-security; then echo "OK   HSTS"; else echo "FAIL HSTS"; report="$report- HSTS header missing; "; fail=1; fi
+          echo "fail=$fail" >> "$GITHUB_OUTPUT"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+      - name: Open or update incident issue
+        if: steps.probe.outputs.fail == '1' && github.event_name != 'pull_request'
+        run: |
+          gh label create prod-down --color B60205 --description "Production monitor" 2>/dev/null || true
+          n=$(gh issue list --label prod-down --state open --json number -q '.[0].number')
+          body="Production check failed at $(date -u +%FT%TZ) for $URL. ${{ steps.probe.outputs.report }} Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label prod-down --title "PRODUCTION DOWN: $URL" --body "$body"; fi
+      - name: Close incident on recovery
+        if: steps.probe.outputs.fail == '0' && github.event_name != 'pull_request'
+        run: |
+          for n in $(gh issue list --label prod-down --state open --json number -q '.[].number'); do gh issue close "$n" --comment "Recovered at $(date -u +%FT%TZ)"; done
+      - name: Fail the run when unhealthy
+        if: steps.probe.outputs.fail == '1'
+        run: exit 1
