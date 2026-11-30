@@ -16,10 +16,10 @@ Row counts (430): **VERIFIED 259 · IMPLEMENTED 119 · PENDING 36 · BLOCKED 16*
 | 08 | Integrations | outbox + claim fencing + atomic webhook + retries; **real SMTP/ICS to a local sandbox**; mock bank export (permitted) | `reliability.int.test.ts`, `evidence/ops/worker-restart-drill.log` | sandbox is not a production provider — **evaluator acceptance required** |
 | 09 | Docker | 9 services incl. SMTP sandbox, healthchecks incl. worker heartbeat, prod override | stack healthy; CI smoke | staging |
 | 10 | Git governance | repo pushed (private); CODEOWNERS, PR template, CONTRIBUTING, CHANGELOG | GitHub | **BLOCKED**: branch protection 403 on this plan (visibility unchanged), no real reviews |
-| 11 | CI/CD | CI: lint/typecheck/tests, migration + roles, pytest matrix, npm/pip audit, full-history gitleaks, Docker build + smoke | run 46356993457; later runs on push | **BLOCKED**: deploy is an echo; `production` environment has no approval rules |
+| 11 | CI/CD | CI (lint, tests, migrations/roles, audits, gitleaks, Docker smoke) + `deploy-production.yml` gated by a `production` environment reviewer | CI runs; deploy workflow not yet run | **BLOCKED**: needs `VERCEL_TOKEN`, merge of PR #1 and a human approval to exercise |
 | 12 | Payroll & HR testing | rounding, leap year, overnight, overlap, duplicate/concurrent payroll, salary visibility, corrections, DST | tests in `docs/TESTING.md` | – |
 | 13 | API docs | typed OpenAPI request/response schemas, strict Postman (success / 403 / placeholder / negative) | `docs/openapi.json`, `postman/`, Newman log | – |
-| 14 | Secure deployment | local HTTPS (internal CA), HSTS, private DB, encrypted backup + manifest-verified scratch restore | `evidence/restore/`, HTTPS e2e | **BLOCKED**: public deployment, public TLS/DNS, hosted monitoring, always-on worker host |
+| 14 | Secure deployment | **production live on Vercel** (HTTPS/HSTS, Neon with restricted roles, daemon worker), daily encrypted Neon backups with automated decrypt+restore verification, 15-min health monitor with issue alerts | `evidence/deploy/`, `evidence/ops/github-ops-workflows-run.txt`, `docs/OPERATIONS.md` | schedules start only after PR #1 merge; failure alert path not exercised; no custom DNS; Hobby eligibility unconfirmed |
 | 15 | Incident simulation | 5 drills + live Redis-outage/worker-restart/stale-claim drill | `incidents.int.test.ts`, runbook, `evidence/ops/` | real `kill -9` mid-payroll; human live-debug |
 
 Capstone (idempotent payroll per period, fenced lease recovery): `docs/PAYROLL_ENGINE.md`, `AUDIT_REMEDIATION.md`.

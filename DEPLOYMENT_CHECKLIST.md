@@ -32,3 +32,9 @@ Researched 2026-11-30 from vendor docs/search results; figures change, so re-ver
 - [x] Encrypted backup + scratch restore with content-hash manifest: `evidence/restore/`
 - [x] Full-history secret scan: `evidence/security/gitleaks-history.json` (3 historic synthetic test literals, since removed; see `.gitleaksignore`)
 - [x] HTTPS browser regression (18 tests incl. admin role assignment) through the proxy: `evidence/e2e/playwright-https-proxy-results.json`
+
+## Production operations (added after the Vercel deployment)
+- [x] Encrypted Neon backup + decrypt/scratch-restore verification: real run 46398106214 (PR branch); daily schedule activates after merge
+- [x] 15-minute production health monitor + issue notification workflow: real run 46398106149 (failure path not exercised)
+- [x] `production` environment now requires a reviewer; `deploy-production.yml` waits for it
+- [ ] **BLOCKED (owner):** `VERCEL_TOKEN` secret; independent reviewer for PR #1 (merge activates schedules); independent environment approver; Vercel Hobby eligibility confirmation

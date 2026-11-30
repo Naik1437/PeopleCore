@@ -1,0 +1,21 @@
+== Neon backup run 46398106214
+^[[36;1mls -l neon-*.dump.enc | awk '{print "encrypted backup bytes:", $5}'^[[0m
+encrypted backup bytes: 118080
+^[[36;1mecho "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"^[[0m
+^[[36;1mdocker exec scratch psql -U postgres -d restoretest -tA -c "select 'users='||count(*) from users union all select 'employees='||count(*) from employees union all select 'payslips='||count(*) from payslips"^[[0m
+^[[36;1mdocker exec scratch psql -U postgres -d restoretest -tA -c "select 'payslip invariant violations='||count(*) from payslips where net <> gross - total_deductions"^[[0m
+^[[36;1mecho "RESTORE VERIFIED"^[[0m
+stable hashes compared: 28; volatile (changed during dump, excluded): 
+users=5
+employees=40
+payslips=5
+payslip invariant violations=0
+RESTORE VERIFIED
+== Production monitor run 46398106149
+^[[36;1m  if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then echo "OK   $name ($code)"; else echo "FAIL $name ($code)"; report="$report- $name: HTTP $code; "; fail=1; fi^[[0m
+^[[36;1mif curl -sI -m 20 "$URL/" | grep -qi strict-transport-security; then echo "OK   HSTS"; else echo "FAIL HSTS"; report="$report- HSTS header missing; "; fail=1; fi^[[0m
+OK   web home (200)
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   swagger docs (200)
+OK   HSTS

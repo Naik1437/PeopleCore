@@ -27,5 +27,8 @@ HTTPS (HSTS) 200; `/health` 200; `/ready` postgres+redis ok; five role logins; e
 - GitHub: branch protection and approvals are preserved; PR #1 has not been merged. Deployed code equals this branch, not `main`.
 - Local Docker, tests and the 40 local demo employees are unchanged.
 
+## Operations
+Backups, monitoring and the approval-gated deploy workflow are described in `docs/OPERATIONS.md` (scheduled triggers activate only after PR #1 is merged by an independent reviewer; `VERCEL_TOKEN` is still needed for CI deploys).
+
 ## Redeploy
 `npx vercel deploy --prod --yes` from the repo root (project linked via `.vercel/`, git-ignored).

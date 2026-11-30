@@ -20,3 +20,5 @@
 * Coverage is measured for the API only: statements 86.6 %, branches 79.7 %, functions 79.9 %, lines 89.6 % (`evidence/tests/api-coverage.txt`, measured after the final repairs); web/Python coverage is not measured.
 * Full `npm audit` reports 4 moderate findings, all one dev-only chain: `esbuild <=0.24.2` inside drizzle-kit's legacy loader (dev-server request exposure; drizzle-kit is only run for `generate`/`check`, never as a server). Production dependencies: 0 vulnerabilities. The only offered fix downgrades drizzle-kit to 0.18.1 (breaking), so it is **accepted and documented**, not silenced.
 * Side effect disclosed earlier: installing Playwright's Chromium garbage-collected an unused older Chromium revision in the shared `ms-playwright` cache.
+
+* **Operations (production):** backups/monitoring workflows are real but only run on a schedule after PR #1 merges (default-branch rule); the notification-on-failure and approval-gated deploy paths have not been exercised; `VERCEL_TOKEN` is not configured; backups live only as 14-day encrypted GitHub artifacts of a public repository. See `docs/OPERATIONS.md`.
