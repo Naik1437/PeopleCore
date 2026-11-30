@@ -6,12 +6,11 @@
  RUN  v5.1.2 C:/Users/HANMANTHU/PeopleCore/apps/api
 
 
- Test Files  11 passed (11)
-      Tests  185 passed (185)
-   Start at  01:18:38
-   Duration  29.77s (tests 66%, import 33%, transform 1%)
+ Test Files  12 passed (12)
+      Tests  201 passed (201)
+   Start at  09:46:34
+   Duration  34.69s (tests 67%, import 32%, transform 1%)
 
-     Import  59 modules were evaluated 87 times · 8.60s total, 33% of tracked time
-             ~2.77s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+    Isolate  12 workers spawned · ~173ms startup each (spawn + environment, per file)
+             at least ~1.90s faster with isolate: false — reuses workers across files instead of one per file
 

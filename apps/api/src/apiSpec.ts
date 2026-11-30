@@ -21,7 +21,8 @@ export const OPS: Op[] = [
   { m: "get", p: "/org/chart", tag: "employees", s: "Reporting hierarchy (recursive)", roles: ALL },
   { m: "get", p: "/employees", tag: "employees", s: "Employee records (HR/admin all; manager = direct reports)", roles: "manager, hr_officer, administrator", query: ["q", "status", "departmentId", "page", "pageSize"] },
   { m: "get", p: "/employees/me", tag: "employees", s: "Own employee record", roles: ALL },
-  { m: "post", p: "/employees", tag: "employees", s: "Create employee (onboarding) with optional login account", roles: "hr_officer, administrator", body: { fullName: "Nina Newhire", email: "nina@peoplecore.test", hireDate: "2026-12-01", jobTitle: "Analyst" }, errors: "400, 409 duplicate email" },
+  { m: "post", p: "/employees", tag: "employees", s: "Create employee (onboarding) with optional login account", roles: "hr_officer, administrator (privileged account roles: administrator only)", body: { fullName: "Nina Newhire", email: "nina@peoplecore.test", hireDate: "2026-12-01", jobTitle: "Analyst" }, errors: "400, 409 duplicate email" },
+  { m: "patch", p: "/accounts/{employeeId}/role", tag: "employees", s: "Change an account role (revokes tokens; audited)", roles: "administrator", body: { role: "manager" }, errors: "409 SELF_ROLE_CHANGE, 400 invalid role" },
   { m: "get", p: "/employees/{id}", tag: "employees", s: "Employee detail (self, direct manager, HR)", roles: ALL, errors: "404 if not visible" },
   { m: "patch", p: "/employees/{id}", tag: "employees", s: "Update title/department/manager (cycle-checked)", roles: "hr_officer, administrator", body: { jobTitle: "Senior Analyst" }, errors: "400 REPORTING_CYCLE" },
   { m: "post", p: "/employees/{id}/transition", tag: "employees", s: "Lifecycle transition (state machine)", roles: "hr_officer, administrator", body: { to: "offboarding" }, errors: "409 INVALID_TRANSITION" },
@@ -73,6 +74,13 @@ export const OPS: Op[] = [
   { m: "get", p: "/analytics/{report}", tag: "analytics", s: "Workforce analytics: summary|headcount|attendance-trends|leave-utilization|hiring-trends|attrition", roles: "hr_officer, administrator", query: ["from", "to", "year", "months"] },
 ];
 
+const CREATES = new Set(["post /departments", "post /employees", "post /shifts", "post /shifts/assignments", "post /holidays", "post /attendance/check-in", "post /attendance/corrections", "post /leave/requests", "post /employees/{id}/salary-components", "post /payroll/runs", "post /performance/reviews", "post /documents"]);
+const ACCEPTED = new Set(["post /admin/job-failures/{id}/retry", "post /admin/outbox/sweep"]);
+export function okStatus(o: { m: string; p: string }): number {
+  const k = `${o.m} ${o.p}`;
+  return CREATES.has(k) ? 201 : ACCEPTED.has(k) ? 202 : o.m === "delete" || k === "post /auth/logout" ? 204 : 200;
+}
+const documented = (o: { errors?: string }) => [...new Set(["400", "401", "403", "404", ...(o.errors ?? "").split(/[^0-9]+/).filter((x) => /^(4[0-9][0-9]|502)$/.test(x))])].map(Number);
 const err = { description: "Error envelope", content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } };
 export function buildOpenApi() {
   const paths: Record<string, Record<string, unknown>> = {};
@@ -88,7 +96,7 @@ export function buildOpenApi() {
       parameters: params,
       ...(o.p.startsWith("/auth/") && o.p !== "/auth/me" || o.p.includes("webhooks") ? {} : { security: [{ bearer: [] }] }),
       ...(o.body ? { requestBody: { required: true, content: { "application/json": { schema: { type: "object" }, example: o.body } } } } : {}),
-      responses: { 200: { description: "OK" }, 201: { description: "Created" }, 400: err, 401: err, 403: err, 404: err, 409: err },
+      responses: { [okStatus(o)]: { description: o.m === "get" ? "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)" : "Success" }, ...Object.fromEntries(documented(o).map((c) => [c, err])) },
     };
   }
   return {
@@ -113,7 +121,7 @@ export function buildPostman() {
         ...(o.body ? { body: { mode: "raw", raw: JSON.stringify(o.body, null, 2) } } : {}),
         description: `Roles: ${o.roles}${o.errors ? `\nErrors: ${o.errors}` : ""}`,
       },
-      event: o.p === "/auth/login" ? [{ listen: "test", script: { type: "text/javascript", exec: ["const j = pm.response.json();", "pm.collectionVariables.set('accessToken', j.accessToken);", "pm.collectionVariables.set('refreshToken', j.refreshToken);", "pm.test('login 200', () => pm.response.to.have.status(200));"] } }] : [{ listen: "test", script: { type: "text/javascript", exec: ["pm.test('not a server error', () => pm.expect(pm.response.code).to.be.below(500));"] } }],
+      event: o.p === "/auth/login" ? [{ listen: "test", script: { type: "text/javascript", exec: ["const j = pm.response.json();", "pm.collectionVariables.set('accessToken', j.accessToken);", "pm.collectionVariables.set('refreshToken', j.refreshToken);", "pm.test('login 200', () => pm.response.to.have.status(200));"] } }] : [{ listen: "test", script: { type: "text/javascript", exec: [`pm.test('status is the documented success or a documented error (never 5xx)', () => pm.expect([${[okStatus(o), ...documented(o), 429].join(",")}]).to.include(pm.response.code));`] } }],
     };
     (groups.get(o.tag) ?? groups.set(o.tag, []).get(o.tag)!).push(item);
   }

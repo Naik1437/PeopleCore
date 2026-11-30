@@ -1,32 +1,40 @@
+import { createHash } from "node:crypto";
 import type { Db } from "../db/client.js";
 import { audit } from "../lib/audit.js";
 import { buildBankFile } from "../modules/payroll/payroll.service.js";
 import { q, q1, sql } from "../lib/sql.js";
+import { shiftFor } from "../modules/attendance/attendance.routes.js";
+import { computeAttendance, shiftWindow } from "../lib/dates.js";
 
 export class TransientProviderError extends Error {}
 
-/** MOCK email/calendar provider. No network, no real messages. `simulateFailures` lets tests/drills force transient errors. */
-export async function mockProviderSend(msg: { kind: string; recipient?: string; attempts: number; simulateFailures: number }) {
+/** MOCK email/calendar provider. No network, no real messages. Idempotent by key: the same key always yields the same provider reference
+ * (like a real provider's idempotency-key header), so a crash after "send" and a replay cannot create a second message.
+ * `simulateFailures` lets tests/drills force transient errors. */
+export async function mockProviderSend(msg: { kind: string; idempotencyKey: string; attempts: number; simulateFailures: number }) {
   if (msg.attempts <= msg.simulateFailures) throw new TransientProviderError("mock provider: simulated transient failure");
-  return { providerRef: `mock-${msg.kind}-${Date.now().toString(36)}` };
+  return { providerRef: `mock-${msg.kind}-${createHash("sha256").update(msg.idempotencyKey).digest("hex").slice(0, 16)}` };
 }
 
+const CLAIM_SECONDS = 60;
 /**
- * Idempotent delivery: a row already `sent` is never re-sent (safe under redelivery/restart).
- * The attempt counter is advanced atomically before the call; failures re-throw so BullMQ retries with backoff.
+ * Exactly-once-per-claim delivery: a single atomic UPDATE claims the row (status not sent AND no live claim), so two concurrent callers
+ * cannot both send. A crashed claimant's claim expires after CLAIM_SECONDS and the row is redelivered; the provider call is idempotent by key.
  */
 export async function deliverOutbox(db: Db, id: string) {
-  const row = await q1<{ id: string; kind: string; recipient: string; status: string; attempts: number; simulateFailures: number }>(
+  const row = await q1<{ id: string; kind: string; idempotencyKey: string; attempts: number; simulateFailures: number }>(
     db,
-    sql`update outbox set attempts = attempts + 1 where id = ${id} and status <> 'sent' returning id, kind, recipient, status, attempts, simulate_failures`,
+    sql`update outbox set attempts = attempts + 1, claimed_at = now()
+        where id = ${id} and status <> 'sent' and (claimed_at is null or claimed_at < now() - make_interval(secs => ${CLAIM_SECONDS}))
+        returning id, kind, idempotency_key, attempts, simulate_failures`,
   );
   if (!row) return { skipped: true };
   try {
     const { providerRef } = await mockProviderSend(row);
-    await db.execute(sql`update outbox set status = 'sent', provider_ref = ${providerRef}, sent_at = now(), last_error = null where id = ${id}`);
+    await db.execute(sql`update outbox set status = 'sent', provider_ref = ${providerRef}, sent_at = now(), last_error = null, claimed_at = null where id = ${id}`);
     return { sent: true };
   } catch (e) {
-    await db.execute(sql`update outbox set status = 'failed', last_error = ${(e as Error).message.slice(0, 300)} where id = ${id}`);
+    await db.execute(sql`update outbox set status = 'failed', last_error = ${(e as Error).message.slice(0, 300)}, claimed_at = null where id = ${id}`);
     throw e;
   }
 }
@@ -51,10 +59,25 @@ export async function exportPayroll(db: Db, runId: string) {
   });
 }
 
-/** Scheduled: close check-ins left open > 16h, flagged `auto_closed` for HR review (attendance discrepancy control). */
+/** Scheduled: close check-ins left open > 16h at the SCHEDULED shift end (no invented hours), late recomputed, overtime 0, status `auto_closed`
+ * so HR reviews it; employees correct via the correction workflow. */
 export async function autoCloseStaleAttendance(db: Db) {
-  const rows = await q<{ id: string }>(db, sql`update attendance_records set check_out = check_in + interval '9 hours', worked_minutes = 540, status = 'auto_closed' where check_out is null and check_in < now() - interval '16 hours' returning id`);
-  return rows.length;
+  const stale = await q<{ id: string; employeeId: string; workDate: string; checkIn: Date; isHoliday: boolean }>(db, sql`select id, employee_id, work_date, check_in, is_holiday from attendance_records where check_out is null and check_in < now() - interval '16 hours'`);
+  let n = 0;
+  for (const r of stale) {
+    const shift = await shiftFor(db, r.employeeId, r.workDate);
+    const end = shiftWindow(r.workDate, shift).end;
+    const out = end > new Date(r.checkIn) ? end : new Date(new Date(r.checkIn).getTime() + 60_000);
+    const m = computeAttendance(new Date(r.checkIn), out, r.workDate, shift, false);
+    const u = await q1(db, sql`update attendance_records set check_out = ${out.toISOString()}, worked_minutes = ${m.workedMinutes}, late_minutes = ${m.lateMinutes}, overtime_minutes = 0, status = 'auto_closed' where id = ${r.id} and check_out is null returning id`);
+    if (u) n++;
+  }
+  return n;
+}
+
+/** Completed payroll runs that never got a bank export (lost enqueue / crash): re-enqueued by the scheduled sweep. */
+export async function runsMissingExport(db: Db) {
+  return (await q<{ id: string }>(db, sql`select r.id from payroll_runs r where r.status = 'completed' and not exists (select 1 from bank_exports b where b.run_id = r.id) and r.completed_at < now() - interval '30 seconds'`)).map((x) => x.id);
 }
 
 /** Persist a permanently failed job for controlled recovery. Idempotent per (queue, jobId, attempts). */

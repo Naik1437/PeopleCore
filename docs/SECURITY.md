@@ -20,3 +20,8 @@
 **Transport/headers:** Caddy terminates TLS (internal CA locally, Let's Encrypt with a real domain), HSTS, `nosniff`, referrer policy; Helmet on the API; Next.js sets frame/nosniff headers. In the production override only the proxy is published — Postgres/Redis are unreachable from the host (verified: connection refused on the old DB port).
 
 **Known trade-offs:** tokens are kept in `sessionStorage` (simpler than a cookie BFF; XSS would expose them — mitigated by short TTL, rotation, no inline HTML rendering of user content, React escaping); document storage is DB-backed and not application-level encrypted; no MFA; no CSP on the web app yet; leave/attendance clocks use the server clock only; `LOGIN_RATE_LIMIT_PER_MIN` is raised in the local `.env` for e2e runs (production default 10).
+
+## Remediation additions (Message 4)
+* **Least-privilege DB roles:** the `migrate` one-shot (owner credentials) runs migrations and provisions `peoplecore_app` (DML only; no DDL/superuser/createrole) and `peoplecore_analytics` (SELECT on employees, departments, attendance, holidays, leave only; read-only by default). API/worker/analytics containers no longer hold the bootstrap superuser. Verified by `remediation.int.test.ts` (DDL/role creation/salary/users/documents/writes denied).
+* **Privilege escalation closed:** HR may only create `employee`/`manager` accounts; privileged roles and role changes are administrator-only and audited.
+* **Access-token revocation:** every request re-checks that the account is active and the role is unchanged, so termination or role change takes effect immediately (no 15-minute window).

@@ -108,6 +108,10 @@ export function attendanceRouter(db: Db) {
     if (new Date(b.checkOut) <= new Date(b.checkIn)) throw new HttpError(400, "VALIDATION_ERROR", "checkOut must be after checkIn");
     if (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime() > 20 * 3600_000) throw new HttpError(400, "VALIDATION_ERROR", "Corrected span cannot exceed 20 hours");
     if (b.workDate > new Date().toISOString().slice(0, 10)) throw new HttpError(400, "VALIDATION_ERROR", "Cannot correct a future date");
+    if (new Date(b.checkOut) > new Date()) throw new HttpError(400, "VALIDATION_ERROR", "Corrected times cannot be in the future");
+    const shift = await shiftFor(db, empId, b.workDate);
+    const anchor = workDateFor(new Date(b.checkIn), shift);
+    if (anchor !== b.workDate) throw new HttpError(400, "WORKDATE_MISMATCH", `Check-in belongs to shift-day ${anchor}, not ${b.workDate}`);
     try {
       const c = await q1(db, sql`insert into attendance_corrections (employee_id, work_date, requested_check_in, requested_check_out, reason) values (${empId}, ${b.workDate}, ${b.checkIn}, ${b.checkOut}, ${b.reason}) returning id, work_date, status`);
       await audit(db, req, { action: "attendance.correction.request", resource: "attendance_correction", resourceId: c!.id });

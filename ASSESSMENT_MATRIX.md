@@ -7,7 +7,7 @@ Row counts (all 430): **VERIFIED 254 · IMPLEMENTED 108 · PENDING 36 · BLOCKED
 | # | Assessment | What exists (verified locally unless noted) | Evidence | Not done / blocked |
 |---|---|---|---|---|
 | 01 | HRMS frontend | 11 API-backed role screens (self-service, HR admin, approvals, attendance, leave, payroll summary, payslip, performance, documents, analytics, admin); loading/empty/error states; zod validation; responsive | 17 Playwright (HTTP + HTTPS), 24 RTL, 11 screenshots | recording, live URL; learner explanation |
-| 02 | Backend APIs | 60 versioned REST operations: lifecycle, departments, shifts, attendance, leave, payroll runs, payslips, performance, documents, audit | 185 API tests; OpenAPI; Postman/Newman | role-change endpoint |
+| 02 | Backend APIs | 61 versioned REST operations: lifecycle, departments, shifts, attendance, leave, payroll runs, payslips, performance, documents, audit | 201 API tests; OpenAPI; Postman/Newman | role-change endpoint |
 | 03 | DB model | 26 tables, 3 tracked migrations, exclusion/partial-unique/check constraints, indexes, synthetic seed (40 employees) | migrations applied; ER diagram; integration tests | – |
 | 04 | HR data security | RBAC + resource-level rules; salary fields in a separate table, HR/manager denied; private documents; audit incl. denials; least privilege | `rbac.int.test.ts`, `people.int.test.ts`, Incident 4, `docs/SECURITY.md` | MFA, CSP |
 | 05 | Python payroll engine | Decimal engine, 4 rounding modes, configurable, deterministic hash, batch API, service token | 22 pytest, benchmark (10k payslips ≈0.4 s), `docs/PAYROLL_ENGINE.md` | tax slabs (by design) |

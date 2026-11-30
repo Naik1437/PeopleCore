@@ -57,7 +57,7 @@ export function leaveRouter(db: Db, queue: Queue | null) {
       // Lazy annual provisioning: balances for the current year and up to two years ahead are created from the entitlement.
       if (year >= new Date().getUTCFullYear() && year <= new Date().getUTCFullYear() + 2)
         await tx.execute(sql`insert into leave_balances (employee_id, leave_type_id, year, entitled) select ${empId}, id, ${year}, annual_entitlement from leave_types where id = ${b.leaveTypeId} on conflict do nothing`);
-      const bal = await q1<{ entitled: string; used: string }>(tx, sql`select entitled, used from leave_balances where employee_id = ${empId} and leave_type_id = ${b.leaveTypeId} and year = ${year}`);
+      const bal = await q1<{ entitled: string; used: string }>(tx, sql`select entitled, used from leave_balances where employee_id = ${empId} and leave_type_id = ${b.leaveTypeId} and year = ${year} for update`); // serialises concurrent reservations
       if (!bal) throw new HttpError(409, "NO_BALANCE", "No leave balance for that type/year");
       // Pending requests also count against the balance so users cannot over-request in parallel.
       const [{ pending }] = await q<{ pending: string }>(tx, sql`select coalesce(sum(days),0) as pending from leave_requests where employee_id = ${empId} and leave_type_id = ${b.leaveTypeId} and status in ('pending_manager','pending_hr') and extract(year from start_date) = ${year}`);

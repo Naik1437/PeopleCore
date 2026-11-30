@@ -5,7 +5,7 @@ import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
 import { logger } from "./logger.js";
 import { QUEUE_NAME, makeQueue } from "./queue.js";
-import { autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure } from "./jobs/handlers.js";
+import { autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure, runsMissingExport } from "./jobs/handlers.js";
 
 const cfg = loadConfig();
 const { pool, db } = createDb(cfg.DATABASE_URL);
@@ -21,8 +21,10 @@ const worker = new Worker(
         return deliverOutbox(db, String(job.data.id));
       case "outbox.sweep": {
         const rows = await pendingOutbox(db, Number(job.data.minAgeSeconds ?? 0));
+        const missing = await runsMissingExport(db);
+        for (const id of missing) await queue.add("payroll.export", { runId: id }, { jobId: `payroll-export-${id}-r` });
         for (const r of rows) await queue.add("outbox.deliver", { id: r.id }, { jobId: `deliver-${r.id}-${r.attempts}` });
-        return { enqueued: rows.length };
+        return { enqueued: rows.length, exportsReconciled: missing.length };
       }
       case "payroll.export":
         return exportPayroll(db, String(job.data.runId));

@@ -106,7 +106,7 @@ describe("employee records: scoping and resource-level authorization", () => {
     expect(tasks.body.data.filter((t: { kind: string }) => t.kind === "offboarding").length).toBe(4);
     expect((await request(app).post(api(`/employees/${a.id}/transition`)).set("authorization", hr).send({ to: "terminated" })).status).toBe(200);
     expect((await request(app).post(api("/auth/login")).send({ email: a.email, password: a.password })).status).toBe(401);
-    expect((await request(app).get(api("/auth/me")).set("authorization", a.auth)).status).toBe(200); // access token short-lived; refresh already revoked
+    expect((await request(app).get(api("/auth/me")).set("authorization", a.auth)).status).toBe(401); // access token revoked immediately on termination
   });
   it("pagination, filtering and org chart work", async () => {
     const hr = await as("hr");

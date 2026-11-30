@@ -42,15 +42,15 @@ services:
 
   migrate:
     build: { context: ., dockerfile: apps/api/Dockerfile }
-    command: ["node", "dist/db/migrate.js"]
-    environment: *env
+    command: ["sh", "-c", "node dist/db/migrate.js && node dist/db/roles.js"]
+    environment: { <<: *env, APP_DB_PASSWORD: "${APP_DB_PASSWORD}", ANALYTICS_DB_PASSWORD: "${ANALYTICS_DB_PASSWORD}" }  # owner credentials: migrations + role provisioning only
     depends_on: { postgres: { condition: service_healthy } }
     restart: "no"
     mem_limit: 256m
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
-    environment: { <<: *env, PORT: "4070" }
+    environment: { <<: *env, PORT: "4070", DATABASE_URL: "postgres://peoplecore_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}" }
     ports: ["127.0.0.1:4070:4070"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -66,7 +66,7 @@ services:
   worker:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     command: ["node", "dist/worker.js"]
-    environment: *env
+    environment: { <<: *env, DATABASE_URL: "postgres://peoplecore_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}" }
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -86,7 +86,7 @@ services:
     environment:
       APP_ENV: production
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgres://peoplecore_analytics:${ANALYTICS_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
       migrate: { condition: service_completed_successfully }
     ports: ["127.0.0.1:8070:8070"]

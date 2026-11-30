@@ -9,9 +9,9 @@ C = list(rows[0].keys())
 ID, ASM, SEC, TXT, STATUS, LIM = C[0], C[1], C[3], C[4], C[10], C[11]
 EV = {
     "A01": "apps/web/e2e/workflows.spec.ts (17 Playwright, HTTP+HTTPS), apps/web/src/**/*.test.tsx (24 RTL), evidence/screenshots/",
-    "A02": "apps/api/test/*.int.test.ts (185 API tests), postman/ + evidence/tests/newman-postman.log",
+    "A02": "apps/api/test/*.int.test.ts (201 API tests), postman/ + evidence/tests/newman-postman.log",
     "A03": "apps/api/drizzle/0000-0002 (applied), schema.business.ts, ARCHITECTURE.md ER diagram, rbac/leave/payroll integration tests",
-    "A04": "apps/api/test/rbac.int.test.ts, people.int.test.ts, incidents.int.test.ts (Incident 4), docs/SECURITY.md",
+    "A04": "apps/api/test/rbac.int.test.ts, remediation.int.test.ts (privilege escalation, DB roles, token revocation), people.int.test.ts, incidents.int.test.ts (Incident 4), docs/SECURITY.md",
     "A05": "services/payroll/tests (22 pytest), benchmark.py -> evidence/benchmarks/payroll-benchmark.json, docs/PAYROLL_ENGINE.md",
     "A06": "services/analytics/tests (20 pytest), e2e HR analytics test, evidence/screenshots/hr-analytics.png, docs/ANALYTICS.md",
     "A07": "apps/api/test/dates.test.ts, leave.int.test.ts, attendance.int.test.ts",
@@ -97,7 +97,7 @@ for r in rows:
             else:
                 put(r, B, "Needs GitHub / public deployment to demonstrate.")
         elif t.startswith("The expected business behavior"):
-            put(r, V if local_ok else (I if a == "A09" else (B if a in ("A10", "A11") else P)), "Enforced server-side and tested: " + ev)
+            put(r, V if local_ok else (I if a == "A09" else (B if a in ("A10", "A11") else P)), ("Enforced server-side and tested: " + ev) if local_ok else "NOT enforced or tested end-to-end (needs GitHub/remote execution): " + ev)
         elif t.startswith("Relevant automated tests"):
             if local_ok:
                 put(r, V, "Local results in evidence/tests/ (docs/TESTING.md); no CI run.")
@@ -130,14 +130,14 @@ for r in rows:
 G = {
     19: (I, "Next 16 App Router + TS + Tailwind; 11 role screens; build + RTL + Playwright pass."),
     20: (V, "TanStack Query + zod used in every screen; RTL tests."),
-    21: (V, "Express 5 modular API; 185 tests."),
+    21: (V, "Express 5 modular API; 201 tests."),
     22: (V, "FastAPI/Pydantic/pytest/HTTPX: 42 pytest."),
     23: (V, "PostgreSQL + Drizzle justified in ARCHITECTURE.md; migrations + seed executed."),
     24: (V, "Redis + BullMQ worker: persistent container processed 35 outbox jobs + export; schedulers registered; failure persistence + recovery tested."),
     25: (V, "JWT, refresh rotation/revocation, RBAC and resource-level authorization tested."),
     26: (V, "Vitest, RTL, Supertest, pytest, HTTPX(TestClient), Playwright all used and executed."),
     27: (I, "Git (local), Docker + Compose verified; GitHub + Actions authored but not run."),
-    28: (V, "OpenAPI (60 ops, /docs) + Postman collection executed with Newman (0 failures; asserts no-5xx only)."),
+    28: (V, "OpenAPI (61 ops, /docs) + Postman collection executed with Newman (61 requests, 0 failures; asserts documented status codes)."),
     29: (B, "No public host verified; persistent-worker host and Vercel Hobby eligibility unresolved (DEPLOYMENT_CHECKLIST.md)."),
     30: (I, "Next UI / Express business API / FastAPI services / Postgres / Redis as specified."),
     31: (I, "Data-ownership table in ARCHITECTURE.md; no duplicated authoritative data."),

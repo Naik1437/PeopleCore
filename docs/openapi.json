@@ -66,10 +66,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -111,7 +108,7 @@
               }
             }
           },
-          "409": {
+          "429": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -147,10 +144,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -183,16 +177,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -227,11 +211,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+          "204": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -264,16 +245,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -301,10 +272,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -337,16 +305,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -374,10 +332,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -410,16 +365,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -457,11 +402,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -556,10 +498,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -592,16 +531,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -629,10 +558,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -665,16 +591,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -743,10 +659,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -787,16 +700,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         }
       },
@@ -805,7 +708,7 @@
           "employees"
         ],
         "summary": "Create employee (onboarding) with optional login account",
-        "description": "Allowed roles: hr_officer, administrator. Errors: 400, 409 duplicate email. Authorization is enforced server-side.",
+        "description": "Allowed roles: hr_officer, administrator (privileged account roles: administrator only). Errors: 400, 409 duplicate email. Authorization is enforced server-side.",
         "parameters": [],
         "security": [
           {
@@ -829,11 +732,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -903,10 +803,89 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
-          "201": {
-            "description": "Created"
+          "400": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{employeeId}/role": {
+      "patch": {
+        "tags": [
+          "employees"
+        ],
+        "summary": "Change an account role (revokes tokens; audited)",
+        "description": "Allowed roles: administrator. Errors: 409 SELF_ROLE_CHANGE, 400 invalid role. Authorization is enforced server-side.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "role": "manager"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -985,10 +964,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -1021,16 +997,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1078,10 +1044,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1114,16 +1077,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1173,10 +1126,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1255,10 +1205,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -1291,16 +1238,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1350,10 +1287,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1386,16 +1320,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1423,10 +1347,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -1459,16 +1380,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1510,11 +1421,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1547,16 +1455,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1598,11 +1496,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1635,16 +1530,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1681,10 +1566,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -1717,16 +1599,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -1765,11 +1637,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1810,16 +1679,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         }
       }
@@ -1838,11 +1697,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -1912,10 +1768,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2026,10 +1879,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2062,16 +1912,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2114,11 +1954,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2195,10 +2032,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2231,16 +2065,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2290,10 +2114,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2363,10 +2184,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2399,16 +2217,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2453,10 +2261,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2489,16 +2294,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2541,11 +2336,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2654,10 +2446,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2690,16 +2479,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2749,10 +2528,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2831,10 +2607,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -2867,16 +2640,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -2913,10 +2676,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -2949,16 +2709,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3006,10 +2756,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3042,16 +2789,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3103,11 +2840,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3140,16 +2874,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3185,11 +2909,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+          "204": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3222,16 +2943,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3272,11 +2983,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3319,6 +3027,16 @@
             }
           },
           "409": {
+            "description": "Error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3344,10 +3062,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3380,16 +3095,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3426,10 +3131,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3462,16 +3164,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3508,10 +3200,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3544,16 +3233,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3603,10 +3282,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3676,10 +3352,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3712,16 +3385,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3766,10 +3429,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3802,16 +3462,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3848,10 +3498,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -3884,16 +3531,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -3936,11 +3573,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -3973,16 +3607,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4017,10 +3641,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4053,16 +3674,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4099,10 +3710,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4135,16 +3743,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4181,10 +3779,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4217,16 +3812,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4269,11 +3854,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "OK"
-          },
           "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4315,7 +3897,7 @@
               }
             }
           },
-          "409": {
+          "413": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4350,10 +3932,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4386,16 +3965,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4432,10 +4001,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4468,16 +4034,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4513,11 +4069,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+          "204": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4550,16 +4103,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4612,10 +4155,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4648,16 +4188,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4685,10 +4215,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4721,16 +4248,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4766,11 +4283,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+          "202": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4840,10 +4354,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -4876,16 +4387,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4912,11 +4413,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+          "202": {
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -4949,16 +4447,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -4996,10 +4484,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "Success"
           },
           "400": {
             "description": "Error envelope",
@@ -5032,16 +4517,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {
@@ -5110,10 +4585,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "201": {
-            "description": "Created"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
           },
           "400": {
             "description": "Error envelope",
@@ -5146,16 +4618,6 @@
             }
           },
           "404": {
-            "description": "Error envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
             "description": "Error envelope",
             "content": {
               "application/json": {

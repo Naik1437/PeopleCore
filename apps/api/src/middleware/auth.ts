@@ -2,17 +2,22 @@ import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { HttpError } from "../errors.js";
 import type { Role } from "../types.js";
+import type { Db } from "../db/client.js";
+import { q1, sql } from "../lib/sql.js";
 
 export function signAccessToken(secret: string, ttl: number, p: { userId: string; role: Role; employeeId: string | null }) {
   return jwt.sign({ role: p.role, eid: p.employeeId }, secret, { subject: p.userId, expiresIn: ttl, algorithm: "HS256", issuer: "peoplecore" });
 }
 
-export const authenticate = (secret: string): RequestHandler => (req, _res, next) => {
+export const authenticate = (secret: string, db: Db): RequestHandler => async (req, _res, next) => {
   const header = req.header("authorization");
   if (!header?.startsWith("Bearer ")) return next(new HttpError(401, "UNAUTHENTICATED", "Missing bearer token"));
   try {
     const p = jwt.verify(header.slice(7), secret, { algorithms: ["HS256"], issuer: "peoplecore" }) as jwt.JwtPayload;
-    req.auth = { userId: String(p.sub), role: p.role as Role, employeeId: (p.eid as string | null) ?? null };
+    // Revocation: a disabled/terminated account or a changed role invalidates already-issued access tokens immediately.
+    const u = await q1<{ active: boolean; role: Role; employeeId: string | null }>(db, sql`select active, role, employee_id from users where id = ${String(p.sub)}`);
+    if (!u || !u.active || u.role !== p.role) return next(new HttpError(401, "INVALID_TOKEN", "Invalid or expired token"));
+    req.auth = { userId: String(p.sub), role: u.role, employeeId: u.employeeId };
     next();
   } catch {
     next(new HttpError(401, "INVALID_TOKEN", "Invalid or expired token"));

@@ -160,7 +160,7 @@ test.describe("HR administration, analytics and performance", () => {
     await expect(page.getByRole("heading", { name: "Leave utilization" })).toBeVisible();
   });
   test("manager writes a review; employee sees it only after submission, then acknowledges", async ({ browser }) => {
-    const period = `${2031 + (Date.now() % 60)}-H1`;
+    const period = `${2100 + Math.floor(Math.random() * 7000)}-Q${1 + Math.floor(Math.random() * 4)}`;
     const mgr = await (await browser.newContext()).newPage();
     await signIn(mgr, "manager");
     await mgr.getByRole("link", { name: "Performance", exact: true }).click();

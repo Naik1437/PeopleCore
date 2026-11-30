@@ -4,7 +4,7 @@ Prerequisites: `docker compose up -d` (stack healthy), `npm run db:migrate && np
 
 | Framework | Command | Result | Scope |
 |---|---|---|---|
-| Vitest + Supertest (API) | `npm test -w apps/api` | **185 passed / 0 failed / 0 skipped** (11 files) | unit (dates, DST, leap year, overnight, rules, config), RBAC matrix + 60-route contract, leave (overlap, balances, approval chain, concurrent approvals), attendance + corrections, payroll (exact totals, concurrency, idempotency, outage), documents, performance, jobs/webhook/outbox, 5 incident drills — against real Postgres, Redis and the Python engine |
+| Vitest + Supertest (API) | `npm test -w apps/api` | **201 passed / 0 failed / 0 skipped** (11 files) | unit (dates, DST, leap year, overnight, rules, config), RBAC matrix + 61-route contract, leave (overlap, balances, approval chain, concurrent approvals), attendance + corrections, payroll (exact totals, concurrency, idempotency, outage), documents, performance, jobs/webhook/outbox, 5 incident drills — against real Postgres, Redis and the Python engine |
 | Vitest + React Testing Library (web) | `npm test -w apps/web` | **24 passed** | login, validation, safe errors, role navigation, leave form, query states, money formatting |
 | pytest + HTTPX/TestClient (payroll) | `cd services/payroll && pytest` | **22 passed** | rounding modes, ties, floats rejected, validation, token, determinism |
 | pytest (analytics) | `cd services/analytics && pytest` | **20 passed** | formulae, validation (422), token, benchmark |

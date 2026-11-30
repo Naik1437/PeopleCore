@@ -97,12 +97,17 @@ export function employeesRouter(db: Db) {
 
   r.post("/employees", requireRole(...HR), async (req, res) => {
     const b = createBody.parse(req.body);
-    if (b.account && b.account.role === "administrator" && me(req).role !== "administrator") throw new HttpError(403, "FORBIDDEN", "Only administrators can create administrator accounts");
+    // Privilege-escalation guard: HR may only provision ordinary accounts. Roles with salary/HR/admin power need an administrator.
+    if (b.account && !["employee", "manager"].includes(b.account.role) && me(req).role !== "administrator") throw new HttpError(403, "FORBIDDEN", "Only administrators can assign privileged roles");
     const hash = b.account ? await bcrypt.hash(b.account.initialPassword, 10) : null;
     try {
       const created = await db.transaction(async (tx) => {
-        const [{ n }] = await q<{ n: number }>(tx, sql`select coalesce(max(substring(code from 2)::int), 0) + 1 as n from employees where code ~ '^E[0-9]+$'`);
-        const code = `E${String(n).padStart(3, "0")}`;
+        let code = "";
+        for (let i = 0; i < 50; i++) { // atomic allocator; skip codes already taken by seeded rows
+          const [{ n }] = await q<{ n: string }>(tx, sql`select nextval('employee_code_seq')::text as n`);
+          code = `E${String(n).padStart(3, "0")}`;
+          if (!(await q1(tx, sql`select 1 as ok from employees where code = ${code}`))) break;
+        }
         if (b.managerId) {
           const m = await q1(tx, sql`select 1 as ok from employees where id = ${b.managerId} and status <> 'terminated'`);
           if (!m) throw new HttpError(400, "VALIDATION_ERROR", "managerId does not reference an active employee");
@@ -120,6 +125,21 @@ export function employeesRouter(db: Db) {
       if (isUniqueViolation(e)) throw new HttpError(409, "DUPLICATE", "An employee or account with this email already exists");
       throw e;
     }
+  });
+
+  // Administrator-only role management (audited; existing tokens are rejected on next use and refresh tokens revoked).
+  r.patch("/accounts/:employeeId/role", requireRole("administrator"), async (req, res) => {
+    const id = requireUuid(req.params.employeeId, "employeeId");
+    const { role } = z.object({ role: z.enum(roles) }).parse(req.body);
+    await db.transaction(async (tx) => {
+      const u = await q1<{ id: string; role: string }>(tx, sql`select id, role from users where employee_id = ${id} for update`);
+      if (!u) throw new HttpError(404, "NOT_FOUND", "Account not found");
+      if (u.id === me(req).userId) throw new HttpError(409, "SELF_ROLE_CHANGE", "Administrators cannot change their own role");
+      await tx.execute(sql`update users set role = ${role}::role where id = ${u.id}`);
+      await tx.execute(sql`update refresh_tokens set revoked_at = now() where user_id = ${u.id} and revoked_at is null`);
+      await audit(tx, req, { action: "account.role.change", resource: "employee", resourceId: id, metadata: { from: u.role, to: role } });
+    });
+    res.json({ data: { employeeId: id, role } });
   });
 
   r.get("/employees/:id", async (req, res) => {

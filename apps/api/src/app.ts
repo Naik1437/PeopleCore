@@ -72,7 +72,7 @@ export function createApp({ cfg, db, pool, redis, queue = null }: Deps) {
   const v1 = express.Router();
   v1.use("/auth", authRouter(db, cfg));
   v1.use(webhookRouter(db, cfg)); // HMAC-authenticated, no bearer token
-  v1.use(authenticate(cfg.JWT_ACCESS_SECRET)); // everything below requires a valid access token
+  v1.use(authenticate(cfg.JWT_ACCESS_SECRET, db)); // everything below requires a valid access token
   v1.use(employeesRouter(db));
   v1.use(attendanceRouter(db));
   v1.use(leaveRouter(db, queue));

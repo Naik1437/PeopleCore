@@ -33,7 +33,7 @@ export function authRouter(db: Db, cfg: Config) {
     await svc.logout(tokenBody.parse(req.body).refreshToken);
     res.status(204).end();
   });
-  r.get("/me", authenticate(cfg.JWT_ACCESS_SECRET), async (req, res) => {
+  r.get("/me", authenticate(cfg.JWT_ACCESS_SECRET, db), async (req, res) => {
     const [u] = await db
       .select({ id: users.id, email: users.email, role: users.role, employeeId: users.employeeId, fullName: employees.fullName })
       .from(users)
