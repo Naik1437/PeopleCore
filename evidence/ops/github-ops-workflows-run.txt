@@ -51,3 +51,5 @@ OK   HSTS
 OK   swagger docs (200)
 OK   web home (200)
 SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
+NOTIFICATION VERIFIED: issue #4 is OPEN
+RECOVERY VERIFIED: issue #4 is CLOSED
