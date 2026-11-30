@@ -40,7 +40,7 @@ const worker = new Worker(
         throw new Error(`No handler for job ${job.name}`);
     }
   },
-  { connection, concurrency: 2, drainDelay: 30 },
+  { connection, concurrency: 2, drainDelay: 30, prefix: process.env.BULLMQ_PREFIX ?? "bull", stalledInterval: Number(process.env.BULLMQ_STALLED_MS ?? 30_000) },
 );
 
 // Retries exhausted → persist for authorized recovery (POST /admin/job-failures/:id/retry).

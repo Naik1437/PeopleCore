@@ -1,0 +1,29 @@
+Verified 2026-11-30T09:26:31.098Z against https://peoplecore-eight.vercel.app
+login employee: 200
+login manager: 200
+login hr: 200
+login payroll: 200
+login admin: 200
+auth/me employee: 200
+employee list (expect 403): 403
+salary HR denied (expect 403): 403
+analytics summary (HR): 200 {"headcount":37,"attendance_rate_30d_pct":"62.96","leave_utilization_pct":"0.81","attrition_12m_pct":"10.53","hires_12m":20}
+payroll run 2025-01: 201 {"status":"completed","n":5,"gross":"371600.00","net":"365600.00"}
+payroll replay: 200 replayed=true
+employee payslip net: 65600.00
+leave request: 201
+leave approve: 200
+outbox sent by daemon (>=3 expected): 3 [sent:email:1,sent:calendar:1,sent:email:1]
+bank export (daemon-generated): 200 # MOCK BANK FILE - SYNTHETIC DATA - NOT A REAL PAYMENT INSTR rows 5
+outbox refs sample: sent attempts=1 | sent attempts=1
+  ✘  1 e2e\workflows.spec.ts:13:5 › role-based navigation and landing › employee: sees only the right sections (15.1s)
+  ✓  2 e2e\workflows.spec.ts:13:5 › role-based navigation and landing › manager: sees only the right sections (4.9s)
+  ✓  3 e2e\workflows.spec.ts:13:5 › role-based navigation and landing › hr: sees only the right sections (1.9s)
+  ✓  4 e2e\workflows.spec.ts:13:5 › role-based navigation and landing › payroll: sees only the right sections (1.9s)
+  ✓  5 e2e\workflows.spec.ts:13:5 › role-based navigation and landing › admin: sees only the right sections (2.2s)
+  ✓  6 e2e\workflows.spec.ts:20:3 › role-based navigation and landing › wrong password shows a safe error; unauthenticated /app redirects to login (2.5s)
+    Error: expect(locator).toBeVisible() failed
+    ..\..\evidence\e2e\artifacts\workflows-role-based-navig-92065-ees-only-the-right-sections\test-failed-1.png
+  1 failed
+  5 passed (35.7s)
+Note: the first Playwright employee-navigation attempt failed on a >15 s cold start (screenshot in evidence/e2e/artifacts); an immediate rerun passed in 2.7 s.

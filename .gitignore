@@ -20,3 +20,4 @@ project 7.docx
 
 .vercel
 .env*
+deploy/api/bundle.cjs

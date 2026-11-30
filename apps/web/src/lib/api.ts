@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4070";
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4070";
+export const API_URL = RAW_API_URL === "same-origin" ? "" : RAW_API_URL; // "same-origin" = relative /api/v1 (Vercel services rewrite)
 
 export const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email"),

@@ -15,7 +15,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "docs:gen": "tsx src/gen-docs.ts",
-    "db:roles": "tsx src/db/roles.ts"
+    "db:roles": "tsx src/db/roles.ts",
+    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --format=cjs --target=node22 --outfile=../../deploy/api/bundle.cjs --external:pg-native --footer:js=\"module.exports = module.exports.default;\" --log-level=warning"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

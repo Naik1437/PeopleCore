@@ -20,7 +20,8 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  // Hosted aliases: Vercel integrations own DATABASE_URL (Neon owner role) and PC_SHARED_REDIS_URL; the app uses its restricted role / shared Redis.
+  const parsed = schema.safeParse({ ...env, DATABASE_URL: env.APP_DATABASE_URL ?? env.DATABASE_URL, REDIS_URL: env.REDIS_URL ?? env.PC_SHARED_REDIS_URL });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment configuration: ${issues}`);
