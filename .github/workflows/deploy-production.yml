@@ -16,22 +16,30 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Immutable revision: the exact commit whose CI passed (workflow_run) or the dispatched commit - never "whatever main is when approval arrives".
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Guard (main only, token present)
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then echo "::error::deploys run from main only"; exit 1; fi
           [ -n "$VERCEL_TOKEN" ] || { echo "::error::VERCEL_TOKEN secret is not configured (create a Vercel token in the dashboard and add it as a repository secret)"; exit 1; }
       - uses: actions/checkout@v4
-        with: { ref: main }
+        with: { ref: "${{ env.SHA }}", fetch-depth: 0 }
+      - name: Verify the pinned SHA is on main and was what we checked out
+        run: |
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::checkout is not the pinned SHA"; exit 1; }
+          git fetch origin main --quiet && git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::pinned SHA is not on main"; exit 1; }
+          echo "deploying immutable revision $SHA"
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc }
       - name: Deploy to Vercel (project settings and env vars already live in Vercel)
-        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
-      - name: Post-deploy smoke test
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" --env APP_REVISION="$SHA" --meta githubCommitSha="$SHA"
+      - name: Post-deploy verification (ready AND serving the pinned revision)
         run: |
-          for i in $(seq 1 12); do
-            h=$(curl -s -m 30 "${{ vars.PRODUCTION_URL }}/ready" || true)
-            if echo "$h" | grep -q '"status":"ready"'; then echo "ready: $h"; exit 0; fi
+          for i in $(seq 1 18); do
+            h=$(curl -s -m 30 "${{ vars.PRODUCTION_URL }}/health" || true)
+            r=$(curl -s -m 30 "${{ vars.PRODUCTION_URL }}/ready" || true)
+            if echo "$r" | grep -q '"status":"ready"' && echo "$h" | grep -q "\"revision\":\"$SHA\""; then echo "ready and serving revision $SHA"; exit 0; fi
             sleep 10
           done
-          echo "::error::production not ready after deploy"; exit 1
+          echo "::error::production is not ready or not serving revision $SHA"; echo "last /health: $h"; exit 1

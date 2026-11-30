@@ -2,7 +2,7 @@
 
 Source of truth: `project 7.docx` (kept local, git-ignored). Requirement-level tracking: `PeopleCore_Requirement_Traceability_Matrix.csv` (430 rows; PENDING / IMPLEMENTED / VERIFIED / BLOCKED with evidence paths per row; regenerate with `python scripts/update-matrix.py`). **No scores or completion percentages are claimed.**
 
-Row counts (430): **VERIFIED 259 · IMPLEMENTED 119 · PENDING 36 · BLOCKED 16**. These are rule-based labels tied to named tests/logs/artifacts, not independent acceptance counts. VERIFIED rows cite local runs or the green GitHub Actions run 46356993457; rows that need human review, deployment or governance enforcement stay PENDING/BLOCKED.
+Row counts (430): **VERIFIED 260 · IMPLEMENTED 120 · PENDING 36 · BLOCKED 14**. Rule-generated labels, not independent acceptance counts; PR-triggered workflow runs are not scheduled history.
 
 | # | Assessment | What exists | Evidence | Not done / blocked |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Row counts (430): **VERIFIED 259 · IMPLEMENTED 119 · PENDING 36 · BLOCKED 16*
 | 05 | Payroll engine | Decimal, rounding modes, deterministic hash, batch API, service token | 22 pytest, benchmark | – |
 | 06 | Analytics | headcount/attendance/leave/hiring/attrition/summary on a read-only DB role | 20 pytest, live UI test | – |
 | 07 | Attendance & leave | shift-aware, overnight, IANA zones, **DST policy tested**, holidays, overlap constraint, approval chain, corrections, honest auto-close | dates/leave/attendance/reliability tests | half-days |
-| 08 | Integrations | outbox + claim fencing + atomic webhook + retries; **real SMTP/ICS to a local sandbox**; mock bank export (permitted) | `reliability.int.test.ts`, `evidence/ops/worker-restart-drill.log` | sandbox is not a production provider — **evaluator acceptance required** |
+| 08 | Integrations | outbox + claim fencing + atomic webhook + retries; **real SMTP + structured all-day ICS (DTSTART/DTEND, organizer, attendee)** to a sandbox; **at-least-once** delivery; mock bank export (permitted) | `ics.int.test.ts` (ical.js import), `reliability.int.test.ts`, `evidence/ops/worker-restart-drill.log` | sandbox is not a production provider — **evaluator acceptance required** |
 | 09 | Docker | 9 services incl. SMTP sandbox, healthchecks incl. worker heartbeat, prod override | stack healthy; CI smoke | staging |
 | 10 | Git governance | repo pushed (private); CODEOWNERS, PR template, CONTRIBUTING, CHANGELOG | GitHub | **BLOCKED**: branch protection 403 on this plan (visibility unchanged), no real reviews |
 | 11 | CI/CD | CI (lint, tests, migrations/roles, audits, gitleaks, Docker smoke) + `deploy-production.yml` gated by a `production` environment reviewer | CI runs; deploy workflow not yet run | **BLOCKED**: needs `VERCEL_TOKEN`, merge of PR #1 and a human approval to exercise |
@@ -29,3 +29,19 @@ Capstone (idempotent payroll per period, fenced lease recovery): `docs/PAYROLL_E
 2. Public hosting: Vercel Hobby eligibility for an employer assessment unconfirmed; no verified ₹0 always-on worker host.
 3. Evaluator approvals: SMTP-sandbox email/calendar acceptance; any hosting substitution (doc §13).
 4. Human demonstration / live review.
+
+## Final completion round - what changed (evidence in `evidence/ops/`, tests in `apps/api/test/`)
+| Area | Change | Evidence |
+|---|---|---|
+| Calendar | structured all-day ICS with organizer/attendee, validated by a real parser | `ics.int.test.ts` (6 tests) |
+| Deploy pinning | tested SHA checked out, ancestor-of-main check, revision verified via `/health` (not yet executed) | `deploy-production.yml` |
+| Backup recovery | fails on payroll invariant/duplicates; restricted roles recreated and permissions proven | `scripts/ops/*.sql`, `neon-backup.yml` |
+| Monitoring | worker heartbeat + queue health endpoint; alert/recovery self-test | `/health/worker`, `prod-monitor.yml` |
+| Job reliability | completed retries with lost resolution are reconciled from authoritative state | `reliability.int.test.ts` |
+| API docs | typed success response for every operation; Postman 90 requests / 162 assertions incl. 20 positive workflow items | `rules.test.ts`, `evidence/tests/newman-postman.log` |
+| Crash test | real `kill -9` mid-payroll, lease expiry, fenced recovery, no duplicates | `crash.int.test.ts` |
+| Cold start | Playwright warm-up + 45 s sign-in budget (assertions unchanged) | `apps/web/e2e/global-setup.ts` |
+| Staging | isolated compose project, verified then torn down | `evidence/ops/staging-verify.log` |
+| Docs | KNOWN_LIMITATIONS, DEPLOYMENT_CHECKLIST, OPERATIONS, INTEGRATIONS reconciled | - |
+
+Still open: independent review of PR #1 (also unlocks schedules and the deploy workflow), first approved deploy, evaluator acceptances (sandbox email/calendar, hosting, private-DB interpretation), Hobby eligibility, human demo.

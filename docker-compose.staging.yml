@@ -1,0 +1,35 @@
+# Isolated STAGING stack on this machine: reuses the already-built local images (no rebuild) with its own compose project, volumes, ports,
+# secrets (.env.staging, generated) and synthetic data. Nothing here touches the dev stack (`peoplecore`) or production.
+#   bash scripts/staging.sh up | verify | down
+name: peoplecore-staging
+services:
+  postgres:
+    ports: !override ["127.0.0.1:5570:5432"]
+    volumes: !override ["stagingpg:/var/lib/postgresql/data"]
+  redis:
+    ports: !override ["127.0.0.1:6470:6379"]
+    volumes: !override ["stagingredis:/data"]
+  mailpit:
+    ports: !override ["127.0.0.1:1125:1025", "127.0.0.1:8125:8025"]
+  api:
+    image: peoplecore-api
+    ports: !override ["127.0.0.1:4170:4070"]
+  payroll:
+    image: peoplecore-payroll
+    ports: !override ["127.0.0.1:8171:8071"]
+  analytics:
+    image: peoplecore-analytics
+    ports: !override ["127.0.0.1:8170:8070"]
+  migrate:
+    image: peoplecore-migrate
+  worker:
+    image: peoplecore-worker
+  web:
+    image: peoplecore-web
+    ports: !override ["127.0.0.1:3170:3070"]
+  proxy:
+    ports: !override ["127.0.0.1:8480:80", "127.0.0.1:8481:443"]
+volumes:
+  stagingpg:
+  stagingredis:
+  caddydata:

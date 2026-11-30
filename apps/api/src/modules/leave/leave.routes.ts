@@ -111,7 +111,7 @@ export function leaveRouter(db: Db, queue: Queue | null) {
     if (a.role === "employee" || a.role === "payroll_specialist") throw new HttpError(403, "FORBIDDEN", "Insufficient role");
     const { decision } = z.object({ decision: z.enum(["approve", "reject"]) }).parse(req.body);
     const result = await db.transaction(async (tx) => {
-      const l = await q1<{ id: string; employeeId: string; leaveTypeId: string; days: string; status: string; startDate: string }>(tx, sql`select id, employee_id, leave_type_id, days, status, start_date from leave_requests where id = ${id} for update`);
+      const l = await q1<{ id: string; employeeId: string; leaveTypeId: string; days: string; status: string; startDate: string; endDate: string }>(tx, sql`select id, employee_id, leave_type_id, days, status, start_date, end_date from leave_requests where id = ${id} for update`);
       if (!l) throw new HttpError(404, "NOT_FOUND", "Leave request not found");
       if (l.employeeId === a.employeeId) throw new HttpError(403, "SELF_APPROVAL", "You cannot decide your own leave request");
       const manages = await isDirectManagerOf(tx, a.employeeId, l.employeeId);
@@ -134,7 +134,10 @@ export function leaveRouter(db: Db, queue: Queue | null) {
       const emp = await q1<{ email: string; fullName: string }>(tx, sql`select email, full_name from employees where id = ${l.employeeId}`);
       if (to === "approved" || to === "rejected") {
         await addOutbox(tx, { kind: "email", to: emp!.email, subject: `Leave ${to}`, body: `Your leave starting ${l.startDate} was ${to}.`, key: `leave-${to}:${id}` });
-        if (to === "approved") await addOutbox(tx, { kind: "calendar", to: emp!.email, subject: "Leave (calendar block)", body: `Out of office from ${l.startDate} (${days} working day(s)).`, key: `leave-cal:${id}` });
+        if (to === "approved") {
+          const org = await q1<{ email: string; fullName: string }>(tx, sql`select email, full_name from employees where id = ${a.employeeId}`);
+          await addOutbox(tx, { kind: "calendar", to: emp!.email, subject: `Out of office: ${emp!.fullName}`, body: `Approved leave ${l.startDate} to ${l.endDate} (${days} working day(s)).`, key: `leave-cal:${id}`, payload: { type: "leave", startDate: l.startDate, endDate: l.endDate, organizer: { name: org?.fullName ?? "PeopleCore", email: org?.email ?? "noreply@peoplecore.test" }, attendee: { name: emp!.fullName, email: emp!.email } } });
+        }
       }
       await audit(tx, req, { action: `leave.${decision}`, resource: "leave_request", resourceId: id, metadata: { to, employeeId: l.employeeId } });
       return { id, status: to };

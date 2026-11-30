@@ -10,7 +10,7 @@ Researched 2026-11-30 from vendor docs/search results; figures change, so re-ver
 | Redis | Upstash Free | 256 MB, 500K commands/month; BullMQ polling is command-heavy | PENDING / risk |
 | FastAPI ×2 | Render free web | free, no card, 750 shared hours, cold starts | PENDING (needs account action) |
 | Public HTTPS + DNS | provider-issued TLS or Let's Encrypt via Caddy | local internal-CA HTTPS verified; public cert not exercised | **BLOCKED** (no public host) |
-| GitHub repo / branch protection / `production` approvers | GitHub (private repo, free plan) | repo pushed; **branch-protection API returns 403 "Upgrade to GitHub Pro or make this repository public"**; `production` environment has **no protection rules**; no PRs/reviews exist | **BLOCKED — plan/visibility decision by the owner (visibility NOT changed)** |
+| GitHub repo / branch protection / `production` approvers | GitHub (private repo, free plan) | repository is now **public** with `main` protected (required checks, 1 review, admins included); `production` environment requires reviewer `Naik1437`; **PR #1 has no independent review** | **BLOCKED — needs an independent reviewer; schedules/deploy workflows activate only after merge** |
 | Approval-controlled deployment | GitHub environment reviewers | job defined in `ci.yml` (`environment: production`); deploy step is a placeholder | **BLOCKED** until environment reviewers exist and a target host exists |
 
 ## DONE-LOCAL (verified)
@@ -38,3 +38,6 @@ Researched 2026-11-30 from vendor docs/search results; figures change, so re-ver
 - [x] 15-minute production health monitor + issue notification workflow: real run 46398106149 (failure path not exercised)
 - [x] `production` environment now requires a reviewer; `deploy-production.yml` waits for it
 - [ ] **BLOCKED (owner):** `VERCEL_TOKEN` secret; independent reviewer for PR #1 (merge activates schedules); independent environment approver; Vercel Hobby eligibility confirmation
+
+## Reconciliation note (final completion round)
+Earlier lines above that mention a *private* repository, a 403 on branch protection, a missing production reviewer or a missing token are **historical**; the current state is: public repo, protected `main`, reviewer configured on the `production` environment, `VERCEL_TOKEN` secret present (validity untested). Production URL: https://peoplecore-eight.vercel.app (deployed from the PR branch via the Vercel CLI; the CI-driven deploy has never run). Local staging: `scripts/staging.sh`.

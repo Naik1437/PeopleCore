@@ -35,7 +35,7 @@ def put(r, s, note):
 
 obj = {
     ("A02", "roles"): (I, "Roles are assigned at account creation and enforced by RBAC; no role-change endpoint (limitation)."),
-    ("A08", "email/calendar"): (I, "Real SMTP + ICS to a local SANDBOX (Mailpit, synthetic recipients only) with outbox/claim-fencing/retry/idempotency/atomic webhook; tested (reliability.int.test.ts, worker-restart drill). NOT a production provider; evaluator acceptance still required."),
+    ("A08", "email/calendar"): (I, "Real SMTP + structured all-day ICS (DTSTART/DTEND, organizer, attendee) to a SANDBOX (Mailpit locally, Ethereal in production); ICS imported by ical.js in tests (ics.int.test.ts). At-least-once delivery, NOT exactly-once. Not a production provider; evaluator acceptance still required."),
     ("A08", "secure document storage"): (V, "Private access-controlled API; storage backend is Postgres bytea (mock of object storage); no app-level encryption."),
     ("A08", "mock payroll/bank-file export"): (V, "MOCK labelled CSV; idempotent; no real instruction."),
     ("A09", "secure configuration"): (V, "Env validation tested; prod override publishes only the proxy; placeholder-secret refusal in deploy.sh. Local only."),
@@ -50,7 +50,7 @@ obj = {
     ("A14", "secret management"): (I, "Env-based secrets, git-ignored, deploy refuses placeholders; no managed secret store."),
     ("A14", "encrypted backups"): (V, "neon-backup.yml: AES-256 PBKDF2 encrypted Neon dump artifact (run 46398106214); schedule starts after PR #1 merge."),
     ("A14", "restore verification"): (V, "Workflow decrypts and restores into scratch PostgreSQL 18, 28 content hashes identical (run 46398106214); local script also verified."),
-    ("A14", "monitoring"): (V, "prod-monitor.yml probed production (run 46398106149, all OK); issue-based alerting authored but failure path not exercised; scheduled runs start after PR #1 merge."),
+    ("A14", "monitoring"): (I, "prod-monitor.yml probes production (+ worker heartbeat/queue health once deployed); alert + recovery proven by a PR self-test only; schedules inactive until PR #1 merges."),
     ("A14", "retention policies"): (I, "14-day artifact retention (workflow) and BACKUP_KEEP=7 locally; documented in docs/OPERATIONS.md; no legal retention policy."),
     ("A11", "payroll calculation tests"): (V, "Runs in CI (python jobs: 22 payroll tests) - GitHub Actions run 46356993457 (success) on a69f8c6"),
     ("A11", "API tests"): (V, "Runs in CI (201 API tests at a69f8c6) - GitHub Actions run 46356993457 (success) on a69f8c6"),

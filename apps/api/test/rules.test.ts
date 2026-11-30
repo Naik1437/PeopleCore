@@ -5,7 +5,7 @@ import { afterManagerApproval, nextStatus } from "../src/modules/leave/leave.rou
 import { canReadDocument } from "../src/modules/people/people.routes.js";
 import { verifySignature } from "../src/modules/admin/admin.routes.js";
 import { buildBankFile } from "../src/modules/payroll/payroll.service.js";
-import { buildOpenApi, buildPostman, OPS } from "../src/apiSpec.js";
+import { buildOpenApi, buildPostman, okStatus, OPS } from "../src/apiSpec.js";
 
 describe("employee lifecycle state machine", () => {
   it("allows the documented paths", () => {
@@ -73,6 +73,24 @@ describe("API spec registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
     const spec = buildOpenApi();
     expect(Object.values(spec.paths).reduce((n, p) => n + Object.keys(p).length, 0)).toBe(OPS.length);
-    expect(buildPostman().item.flatMap((g) => g.item).length).toBe(OPS.length + 9); // + 9 explicit negative tests
+    expect(buildPostman().item.flatMap((g) => g.item).length).toBe(OPS.length + 9 + 20); // + 9 negative tests + 21 positive workflow items
+  });
+  it("every operation documents a typed success response (JSON schema, CSV/binary, or 204)", () => {
+    const spec = buildOpenApi() as { paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: unknown }>; description: string }> }>> };
+    const untyped: string[] = [];
+    for (const o of OPS) {
+      const op = spec.paths[o.p][o.m];
+      const ok = op.responses[okStatus(o)];
+      const noContent = okStatus(o) === 204;
+      if (!ok || (!noContent && !Object.values(ok.content ?? {}).some((c) => c.schema))) untyped.push(`${o.m} ${o.p}`);
+    }
+    expect(untyped).toEqual([]);
+  });
+  it("request bodies are typed with required fields and constraints", () => {
+    const spec = buildOpenApi() as { paths: Record<string, Record<string, { requestBody?: { content: { "application/json": { schema: { required: string[]; properties: Record<string, { type?: string; format?: string }> } } } } }>> };
+    const s = spec.paths["/leave/requests"].post.requestBody!.content["application/json"].schema;
+    expect(s.required).toEqual(expect.arrayContaining(["leaveTypeId", "startDate", "endDate"]));
+    expect(s.properties.startDate.format).toBe("date");
+    expect(spec.paths["/auth/login"].post.requestBody!.content["application/json"].schema.properties.email.format).toBe("email");
   });
 });

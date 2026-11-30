@@ -1,19 +1,21 @@
 name: Production monitor
-# Every 15 minutes: public HTTPS, API liveness/readiness (Postgres + Redis), docs and web app.
-# Opens ONE GitHub issue (label prod-down) when a check fails (GitHub emails the owner/watchers) and closes it on recovery.
+# Every 15 minutes: public HTTPS, API liveness/readiness (Postgres + Redis), docs, web, and WORKER/QUEUE health (/health/worker: heartbeat age,
+# oldest pending outbox row, queue depth). Opens ONE GitHub issue (label prod-down) on failure (GitHub emails the owner/watchers) and closes it on recovery.
+# The `selftest` job exercises the same notification code on a pull request with a dedicated label, without touching production.
 on:
   schedule: [{ cron: "*/15 * * * *" }]
   workflow_dispatch: {}
   pull_request:
-    paths: [".github/workflows/prod-monitor.yml"]
+    paths: [".github/workflows/prod-monitor.yml", "scripts/ops/notify.sh"]
 permissions: { contents: read, issues: write }
-concurrency: { group: prod-monitor, cancel-in-progress: true }
+concurrency: { group: "prod-monitor-${{ github.event_name }}", cancel-in-progress: true }
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env: { URL: "${{ vars.PRODUCTION_URL }}", GH_TOKEN: "${{ github.token }}" }
     steps:
+      - uses: actions/checkout@v4
       - name: Probe production (3 tries each to ride out cold starts)
         id: probe
         run: |
@@ -23,28 +25,49 @@ jobs:
             for i in 1 2 3; do
               code=$(curl -s -o /tmp/body -m 30 -w '%{http_code}' "$URL$path" || true)
               if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then break; fi
+              if [ "$code" = 404 ] && [ "$path" = "/health/worker" ]; then break; fi
               sleep 5
             done
-            if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then echo "OK   $name ($code)"; else echo "FAIL $name ($code)"; report="$report- $name: HTTP $code; "; fail=1; fi
+            if [ "$code" = 404 ] && [ "$path" = "/health/worker" ]; then echo "SKIP $name (endpoint not deployed to production yet - NOT counted as healthy)"; return; fi
+            if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then echo "OK   $name ($code)"; else echo "FAIL $name ($code): $(head -c 200 /tmp/body)"; report="$report- $name: HTTP $code; "; fail=1; fi
           }
           probe "web home" "/" "PeopleCore"
           probe "api liveness" "/health" '"status":"ok"'
           probe "api readiness (postgres+redis)" "/ready" '"status":"ready"'
           probe "swagger docs" "/docs/" "swagger"
+          probe "worker heartbeat + queue health" "/health/worker" '"status":"ok"'
           if curl -sI -m 20 "$URL/" | grep -qi strict-transport-security; then echo "OK   HSTS"; else echo "FAIL HSTS"; report="$report- HSTS header missing; "; fail=1; fi
           echo "fail=$fail" >> "$GITHUB_OUTPUT"
           echo "report=$report" >> "$GITHUB_OUTPUT"
       - name: Open or update incident issue
         if: steps.probe.outputs.fail == '1' && github.event_name != 'pull_request'
-        run: |
-          gh label create prod-down --color B60205 --description "Production monitor" 2>/dev/null || true
-          n=$(gh issue list --label prod-down --state open --json number -q '.[0].number')
-          body="Production check failed at $(date -u +%FT%TZ) for $URL. ${{ steps.probe.outputs.report }} Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label prod-down --title "PRODUCTION DOWN: $URL" --body "$body"; fi
+        run: bash scripts/ops/notify.sh open prod-down "PRODUCTION DOWN: $URL" "Production check failed at $(date -u +%FT%TZ) for $URL. ${{ steps.probe.outputs.report }} Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
       - name: Close incident on recovery
         if: steps.probe.outputs.fail == '0' && github.event_name != 'pull_request'
-        run: |
-          for n in $(gh issue list --label prod-down --state open --json number -q '.[].number'); do gh issue close "$n" --comment "Recovered at $(date -u +%FT%TZ)"; done
+        run: bash scripts/ops/notify.sh close prod-down "Recovered at $(date -u +%FT%TZ)"
       - name: Fail the run when unhealthy
         if: steps.probe.outputs.fail == '1'
         run: exit 1
+
+  selftest:
+    # Safe failure/recovery proof: forces a failing probe against a NON-production path, runs the real notify script with a separate label,
+    # verifies the issue exists, then "recovers" and verifies it is closed. Never touches the production label or production.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulated outage -> notification opened
+        run: |
+          code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "${{ vars.PRODUCTION_URL }}/__monitor_selftest_missing" || true)
+          [ "$code" != "200" ] || { echo "selftest probe unexpectedly healthy"; exit 1; }
+          echo "simulated failing probe returned HTTP $code"
+          bash scripts/ops/notify.sh open monitor-selftest "MONITOR SELFTEST (safe to ignore)" "Simulated failure to verify alerting. Run ${GITHUB_RUN_ID}"
+          n=$(gh issue list --label monitor-selftest --state open --json number -q 'length'); [ "$n" -ge 1 ] || { echo "::error::notification issue was not created"; exit 1; }
+          echo "NOTIFICATION VERIFIED: $n open selftest issue(s)"
+      - name: Simulated recovery -> issue closed
+        run: |
+          bash scripts/ops/notify.sh close monitor-selftest "Simulated recovery (selftest run ${GITHUB_RUN_ID})"
+          n=$(gh issue list --label monitor-selftest --state open --json number -q 'length'); [ "$n" = "0" ] || { echo "::error::issue not closed"; exit 1; }
+          echo "RECOVERY VERIFIED: no open selftest issues"

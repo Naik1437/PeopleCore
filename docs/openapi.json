@@ -752,6 +752,469 @@
           "fullName"
         ]
       },
+      "Holiday": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "name"
+        ]
+      },
+      "OrgNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "managerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "depth": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "jobTitle",
+          "managerId",
+          "depth"
+        ]
+      },
+      "LeaveType": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "annualEntitlement": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "paid",
+          "annualEntitlement"
+        ]
+      },
+      "OnboardingTask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "offboarding"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "done",
+          "completedAt"
+        ]
+      },
+      "Decision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "PayrollSummaryRow": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "employeeCount": {
+            "type": "integer"
+          },
+          "totalGross": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          },
+          "totalDeductions": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          },
+          "totalNet": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "status",
+          "employeeCount",
+          "totalGross",
+          "totalDeductions",
+          "totalNet"
+        ]
+      },
+      "PayrollRunDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "workingDays": {
+            "type": "integer"
+          },
+          "employeeCount": {
+            "type": "integer"
+          },
+          "totalGross": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          },
+          "totalDeductions": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          },
+          "totalNet": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+            "description": "decimal string (never a float)"
+          },
+          "payslips": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "gross": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+                  "description": "decimal string (never a float)"
+                },
+                "totalDeductions": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+                  "description": "decimal string (never a float)"
+                },
+                "net": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d{1,4})?$",
+                  "description": "decimal string (never a float)"
+                },
+                "paymentStatus": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "fullName",
+                "gross",
+                "totalDeductions",
+                "net",
+                "paymentStatus"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "payslips"
+        ]
+      },
+      "OutboxRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "email",
+              "calendar"
+            ]
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sent",
+              "failed"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "attempts"
+        ]
+      },
+      "JobFailure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queue": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "queue",
+          "jobId",
+          "error"
+        ]
+      },
+      "RetryAccepted": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requeued": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "retry_enqueued"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "requeued",
+          "state"
+        ]
+      },
+      "WebhookResult": {
+        "type": "object",
+        "properties": {
+          "duplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "duplicate"
+        ]
+      },
+      "SalaryUpdated": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employeeId",
+          "updated"
+        ]
+      },
+      "AnalyticsReport": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Report-specific object produced by the analytics service (definition included in each payload)"
+      },
+      "Accepted": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ]
+      },
+      "RoleChanged": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "employee",
+              "manager",
+              "hr_officer",
+              "payroll_specialist",
+              "administrator"
+            ]
+          }
+        },
+        "required": [
+          "employeeId",
+          "role"
+        ]
+      },
+      "Voided": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "note"
+        ]
+      },
       "Generic": {
         "type": "object",
         "properties": {},
@@ -983,7 +1446,7 @@
         },
         "responses": {
           "204": {
-            "description": "Success"
+            "description": "No content"
           },
           "400": {
             "description": "Error envelope",
@@ -1416,7 +1879,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrgNode"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -1841,7 +2326,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RoleChanged"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2233,7 +2733,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OnboardingTask"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2325,7 +2847,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OnboardingTask"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2513,7 +3050,22 @@
         },
         "responses": {
           "201": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2608,7 +3160,22 @@
         },
         "responses": {
           "201": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Generic"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2678,7 +3245,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Holiday"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -2766,7 +3355,22 @@
         },
         "responses": {
           "201": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Holiday"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -3376,7 +3980,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Decision"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -3446,7 +4065,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LeaveType"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -3893,7 +4534,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Decision"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -3973,7 +4629,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Decision"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -4150,7 +4821,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SalaryUpdated"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -4268,7 +4954,22 @@
         },
         "responses": {
           "201": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Generic"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -4338,7 +5039,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Success"
+            "description": "No content"
           },
           "400": {
             "description": "Error envelope",
@@ -4621,7 +5322,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/PayrollRun"
+                      "$ref": "#/components/schemas/PayrollRunDetail"
                     }
                   },
                   "required": [
@@ -4699,7 +5400,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "CSV file (MOCK bank file, text/csv)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -4791,7 +5499,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Voided"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -4861,7 +5584,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PayrollSummaryRow"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -5323,7 +6068,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Decision"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -5393,7 +6153,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Decision"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -5686,7 +6461,15 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "File bytes (private, audited)",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -5756,7 +6539,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Success"
+            "description": "No content"
           },
           "400": {
             "description": "Error envelope",
@@ -5924,7 +6707,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JobFailure"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -5994,7 +6799,22 @@
         ],
         "responses": {
           "202": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RetryAccepted"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -6064,7 +6884,29 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OutboxRow"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -6124,7 +6966,22 @@
         ],
         "responses": {
           "202": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Accepted"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -6218,7 +7075,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",
@@ -6331,7 +7203,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)"
+            "description": "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsReport"
+                }
+              }
+            }
           },
           "400": {
             "description": "Error envelope",

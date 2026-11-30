@@ -46,7 +46,15 @@ jobs:
           while IFS= read -r line; do checked=$((checked+1)); grep -qxF "$line" restored.manifest || { echo "MISMATCH: ${line%%|*}"; bad=1; }; done < stable.manifest
           echo "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"
           docker exec scratch psql -U postgres -d restoretest -tA -c "select 'users='||count(*) from users union all select 'employees='||count(*) from employees union all select 'payslips='||count(*) from payslips"
-          docker exec scratch psql -U postgres -d restoretest -tA -c "select 'payslip invariant violations='||count(*) from payslips where net <> gross - total_deductions"
+          inv=$(docker exec scratch psql -U postgres -d restoretest -tA -c "select count(*) from payslips where net <> gross - total_deductions")
+          echo "payslip invariant violations=$inv"
+          [ "$inv" = "0" ] || { echo "::error::payroll invariant violated in restored data ($inv rows)"; exit 1; }
+          dup=$(docker exec scratch psql -U postgres -d restoretest -tA -c "select count(*) from (select employee_id, period_id from payslips group by 1,2 having count(*) > 1) d")
+          [ "$dup" = "0" ] || { echo "::error::duplicate payslips in restored data"; exit 1; }
+          # Operational recovery: recreate the restricted runtime roles (backup uses --no-privileges) and prove what the application can and cannot do.
+          docker exec -i scratch psql -U postgres -d restoretest -v ON_ERROR_STOP=1 -v app_pw=app-scratch-pw -v an_pw=an-scratch-pw < scripts/ops/roles.sql
+          docker exec -i scratch psql -U postgres -d restoretest -v ON_ERROR_STOP=1 -v app_pw=app-scratch-pw -v an_pw=an-scratch-pw < scripts/ops/verify-permissions.sql | tee perms.txt
+          grep -q "PERMISSIONS OK" perms.txt || { echo "::error::restricted-role permissions wrong after restore"; exit 1; }
           [ "$bad" = 0 ] || { echo "::error::restore content differs from source"; exit 1; }
           [ "$checked" -ge 20 ] || { echo "::error::too few hashes compared"; exit 1; }
           echo "RESTORE VERIFIED"

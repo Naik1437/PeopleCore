@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
-export const LEASE_SECONDS = Number(process.env.PAYROLL_LEASE_SECONDS ?? 300);
+export const leaseSeconds = () => Number(process.env.PAYROLL_LEASE_SECONDS ?? 300);
 import type { Queue } from "bullmq";
 import type { Config } from "../../config.js";
 import type { Db } from "../../db/client.js";
@@ -46,7 +46,7 @@ export async function runPayroll(deps: { db: Db; cfg: Config; queue: Queue | nul
     // Fenced recovery: a `processing` run whose lease expired (crashed process) can be re-claimed; every claim rotates claim_token
     // so a zombie original worker can no longer commit (its token no longer matches).
     const recl = await q1<{ id: string }>(tx, sql`update payroll_runs set status = 'processing', error = null, started_at = now(), claim_token = ${token}
-      where id = ${ex.id} and (status = 'failed' or (status = 'processing' and started_at < now() - make_interval(secs => ${LEASE_SECONDS}))) returning id`);
+      where id = ${ex.id} and (status = 'failed' or (status = 'processing' and started_at < now() - make_interval(secs => ${leaseSeconds()}))) returning id`);
     if (!recl) throw new HttpError(409, "RUN_IN_PROGRESS", "A payroll run for this period is already in progress");
     return { mode: "retry" as const, runId: ex.id, period };
   }).catch((e) => {

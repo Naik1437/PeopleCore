@@ -9,7 +9,8 @@ export async function signIn(page: Page, who: keyof typeof users) {
   await page.getByLabel("Email").fill(users[who]);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByTestId("whoami")).toBeVisible();
+  // 45 s budget: the first request to a serverless + scale-to-zero deployment can take >15 s (observed cold start); assertions stay strict.
+  await expect(page.getByTestId("whoami")).toBeVisible({ timeout: 45_000 });
 }
 export async function apiToken(request: import("@playwright/test").APIRequestContext, who: keyof typeof users) {
   const r = await request.post(`${API}/api/v1/auth/login`, { data: { email: users[who], password: PASSWORD } });

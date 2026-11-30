@@ -20,3 +20,8 @@ Nothing in PeopleCore contacts a real mail, calendar, storage or banking provide
 * **Scheduled jobs:** `outbox.sweep` (60 s) and `attendance.autoclose` (hourly) registered idempotently with BullMQ job schedulers in the persistent worker container.
 
 Live evidence: after the Playwright runs the worker had delivered 35 mock messages and generated one export (35 `sent` outbox rows, 1 `bank_exports`, 5 payments `exported`). Tests: `apps/api/test/jobs.int.test.ts`, `payroll.int.test.ts` (export), `incidents.int.test.ts` (failed job recovery).
+
+
+## Calendar and delivery semantics (final round)
+- Approved leave -> outbox row with a **structured payload** (`startDate`, `endDate`, organizer = approver, attendee = employee). `apps/api/src/jobs/ics.ts` builds an all-day `VEVENT` (`DTSTART;VALUE=DATE`, exclusive `DTEND;VALUE=DATE`, `ORGANIZER`, `ATTENDEE`, stable `UID`, `TRANSP:OPAQUE`, CRLF, 75-octet folding). Calendar messages without structured dates are refused. Tests parse the invitation with ical.js, including one pulled back out of the SMTP sandbox (`ics.int.test.ts`).
+- **At-least-once delivery only** (see KNOWN_LIMITATIONS): never described as exactly-once.

@@ -1,0 +1,9 @@
+PASS ready (postgres + redis)
+PASS five-role login
+PASS employee list forbidden
+PASS HR salary denied
+PASS payroll run net 365600.00
+PASS payroll replay is idempotent
+PASS analytics via FastAPI (read-only role)
+PASS background jobs delivered 3 messages via the staging SMTP sandbox
+STAGING VERIFIED

@@ -12,7 +12,7 @@ export class TransientProviderError extends Error {}
 /** MOCK email/calendar provider. No network, no real messages. Idempotent by key: the same key always yields the same provider reference
  * (like a real provider's idempotency-key header), so a crash after "send" and a replay cannot create a second message.
  * `simulateFailures` lets tests/drills force transient errors. */
-export async function mockProviderSend(msg: { kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number }) {
+export async function mockProviderSend(msg: { kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number; payload?: import("./provider.js").LeavePayload | null }) {
   if (msg.attempts <= msg.simulateFailures) throw new TransientProviderError("provider: simulated transient failure");
   if (providerMode() === "smtp-sandbox") return sendViaSandbox(msg);
   return { providerRef: `mock-${msg.kind}-${createHash("sha256").update(msg.idempotencyKey).digest("hex").slice(0, 16)}` };
@@ -25,11 +25,11 @@ const CLAIM_SECONDS = 60;
  */
 export async function deliverOutbox(db: Db, id: string) {
   const token = randomUUID();
-  const row = await q1<{ id: string; kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number }>(
+  const row = await q1<{ id: string; kind: string; recipient: string; subject: string; body: string; idempotencyKey: string; attempts: number; simulateFailures: number; payload: import("./provider.js").LeavePayload | null }>(
     db,
     sql`update outbox set attempts = attempts + 1, claimed_at = now(), claim_token = ${token}
         where id = ${id} and status <> 'sent' and (claimed_at is null or claimed_at < now() - make_interval(secs => ${CLAIM_SECONDS}))
-        returning id, kind, recipient, subject, body, idempotency_key, attempts, simulate_failures`,
+        returning id, kind, recipient, subject, body, idempotency_key, attempts, simulate_failures, payload`,
   );
   if (!row) return { skipped: true };
   try {
@@ -114,4 +114,20 @@ export async function applyDeliveryEvent(db: Db, evt: { eventId: string; outboxI
     await tx.execute(sql`update outbox set delivery_status = ${evt.status} where id = ${evt.outboxId}`);
     return { duplicate: false };
   });
+}
+
+/**
+ * Reconcile retries whose WORK completed but whose resolution write was lost (process exit / DB error after job completion).
+ * The work is verified from authoritative state, never assumed: delivered outbox row, or an existing bank export.
+ */
+export async function reconcileResolvedFailures(db: Db, minAgeMinutes = 10) {
+  const rows = await q<{ id: string }>(db, sql`
+    update job_failures f set resolved_at = now()
+    where f.resolved_at is null and f.retry_enqueued_at is not null and f.retry_enqueued_at < now() - make_interval(mins => ${minAgeMinutes})
+      and (
+        (f.payload->>'name' = 'outbox.deliver' and exists (select 1 from outbox o where o.id::text = f.payload->'data'->>'id' and o.status = 'sent'))
+        or (f.payload->>'name' = 'payroll.export' and exists (select 1 from bank_exports b where b.run_id::text = f.payload->'data'->>'runId'))
+      )
+    returning f.id`);
+  return rows.length;
 }
