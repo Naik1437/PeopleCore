@@ -5,11 +5,11 @@ import { q1, sql } from "./sql.js";
 export type JobName = "outbox.deliver" | "payroll.export" | "outbox.sweep" | "attendance.autoclose";
 
 /** Transactional outbox: insert inside the business transaction; enqueue after commit (sweep job covers lost enqueues). */
-export async function addOutbox(ex: Exec, m: { kind: "email" | "calendar"; to: string; subject: string; body: string; key: string; simulateFailures?: number }) {
+export async function addOutbox(ex: Exec, m: { kind: "email" | "calendar"; to: string; subject: string; body: string; key: string; simulateFailures?: number; payload?: Record<string, unknown> }) {
   return q1<{ id: string }>(
     ex,
-    sql`insert into outbox (kind, recipient, subject, body, idempotency_key, simulate_failures)
-        values (${m.kind}, ${m.to}, ${m.subject}, ${m.body}, ${m.key}, ${m.simulateFailures ?? 0})
+    sql`insert into outbox (kind, recipient, subject, body, idempotency_key, simulate_failures, payload)
+        values (${m.kind}, ${m.to}, ${m.subject}, ${m.body}, ${m.key}, ${m.simulateFailures ?? 0}, ${m.payload ? JSON.stringify(m.payload) : null}::jsonb)
         on conflict (idempotency_key) do nothing returning id`,
   );
 }

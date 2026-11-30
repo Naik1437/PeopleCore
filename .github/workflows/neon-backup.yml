@@ -1,0 +1,69 @@
+name: Neon backup
+# Daily encrypted logical backup of the production Neon database, with automatic decrypt + scratch-restore verification.
+# NOTE: schedule/dispatch triggers only run from the default branch; the path-filtered pull_request trigger lets reviewers see a real run before merge.
+on:
+  schedule: [{ cron: "17 21 * * *" }]   # 21:17 UTC daily
+  workflow_dispatch: {}
+  pull_request:
+    paths: [".github/workflows/neon-backup.yml", "scripts/ops/**"]
+permissions: { contents: read, issues: write }
+concurrency: { group: neon-backup, cancel-in-progress: false }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PGIMG: postgres:18-alpine
+      DUMP_URL: ${{ secrets.NEON_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard secrets
+        run: |
+          [ -n "$DUMP_URL" ] && [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::NEON_DATABASE_URL / BACKUP_PASSPHRASE secrets missing"; exit 1; }
+      - name: Start scratch PostgreSQL 18 (restore target)
+        run: |
+          docker run -d --name scratch -e POSTGRES_PASSWORD=scratch $PGIMG
+          for i in $(seq 1 30); do docker exec scratch pg_isready -U postgres && break; sleep 2; done
+      - name: Manifest before dump
+        run: docker run --rm -i $PGIMG psql "$DUMP_URL" -tA < scripts/ops/manifest.sql > before.manifest
+      - name: Dump (custom format) and ENCRYPT immediately (AES-256-CBC, PBKDF2 600k)
+        run: |
+          docker run --rm $PGIMG pg_dump "$DUMP_URL" -Fc --no-owner --no-privileges \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "neon-$(date -u +%Y%m%dT%H%M%SZ).dump.enc"
+          ls -l neon-*.dump.enc | awk '{print "encrypted backup bytes:", $5}'
+      - name: Manifest after dump
+        run: docker run --rm -i $PGIMG psql "$DUMP_URL" -tA < scripts/ops/manifest.sql > after.manifest
+      - name: Restore verification (decrypt the artifact file, restore into scratch DB, compare content hashes)
+        run: |
+          docker exec scratch createdb -U postgres restoretest
+          f=$(ls neon-*.dump.enc)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in "$f" | docker exec -i scratch pg_restore -U postgres -d restoretest --no-owner --no-privileges --exit-on-error
+          docker exec -i scratch psql -U postgres -d restoretest -tA < scripts/ops/manifest.sql > restored.manifest
+          comm -12 before.manifest after.manifest > stable.manifest
+          comm -3 before.manifest after.manifest | sed -E 's/^\s*//; s/[|].*$//' | sort -u > volatile.txt || true
+          checked=0; bad=0
+          while IFS= read -r line; do checked=$((checked+1)); grep -qxF "$line" restored.manifest || { echo "MISMATCH: ${line%%|*}"; bad=1; }; done < stable.manifest
+          echo "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"
+          docker exec scratch psql -U postgres -d restoretest -tA -c "select 'users='||count(*) from users union all select 'employees='||count(*) from employees union all select 'payslips='||count(*) from payslips"
+          inv=$(docker exec scratch psql -U postgres -d restoretest -tA -c "select count(*) from payslips where net <> gross - total_deductions")
+          echo "payslip invariant violations=$inv"
+          [ "$inv" = "0" ] || { echo "::error::payroll invariant violated in restored data ($inv rows)"; exit 1; }
+          dup=$(docker exec scratch psql -U postgres -d restoretest -tA -c "select count(*) from (select employee_id, period_id from payslips group by 1,2 having count(*) > 1) d")
+          [ "$dup" = "0" ] || { echo "::error::duplicate payslips in restored data"; exit 1; }
+          # Operational recovery: recreate the restricted runtime roles (backup uses --no-privileges) and prove what the application can and cannot do.
+          docker exec -i scratch psql -U postgres -d restoretest -v ON_ERROR_STOP=1 -v app_pw=app-scratch-pw -v an_pw=an-scratch-pw < scripts/ops/roles.sql
+          docker exec -i scratch psql -U postgres -d restoretest -v ON_ERROR_STOP=1 -v app_pw=app-scratch-pw -v an_pw=an-scratch-pw < scripts/ops/verify-permissions.sql | tee perms.txt
+          grep -q "PERMISSIONS OK" perms.txt || { echo "::error::restricted-role permissions wrong after restore"; exit 1; }
+          [ "$bad" = 0 ] || { echo "::error::restore content differs from source"; exit 1; }
+          [ "$checked" -ge 20 ] || { echo "::error::too few hashes compared"; exit 1; }
+          echo "RESTORE VERIFIED"
+      - name: Upload ENCRYPTED backup (retention 14 days = rolling daily retention)
+        uses: actions/upload-artifact@v4
+        with: { name: neon-backup-encrypted, path: "neon-*.dump.enc", retention-days: 14, if-no-files-found: error }
+      - name: Notify on failure (GitHub issue)
+        if: failure() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh label create ops --color 0E8A16 2>/dev/null || true
+          gh issue create --label ops --title "Neon backup FAILED ($(date -u +%F))" --body "Backup/restore verification failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true

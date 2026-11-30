@@ -7,7 +7,7 @@ import { logger } from "./logger.js";
 import { sql } from "./lib/sql.js";
 import { QUEUE_NAME, makeQueue } from "./queue.js";
 import { writeFileSync } from "node:fs";
-import { markFailureResolved, markRetryEnqueued, pendingRetryIntents, autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure, runsMissingExport } from "./jobs/handlers.js";
+import { markFailureResolved, markRetryEnqueued, pendingRetryIntents, reconcileResolvedFailures, autoCloseStaleAttendance, deliverOutbox, exportPayroll, pendingOutbox, recordJobFailure, runsMissingExport } from "./jobs/handlers.js";
 
 const cfg = loadConfig();
 const { pool, db } = createDb(cfg.DATABASE_URL);
@@ -27,6 +27,7 @@ const worker = new Worker(
           await queue.add(i.payload?.name ?? "outbox.sweep", { ...(i.payload?.data ?? {}), __failureId: i.id }, { attempts: 3, backoff: { type: "exponential", delay: 2000 } });
           await markRetryEnqueued(db, i.id);
         }
+        await reconcileResolvedFailures(db).catch((e) => logger.error({ err: e.message }, "reconcile failed"));
         const missing = await runsMissingExport(db);
         for (const id of missing) await queue.add("payroll.export", { runId: id }, { jobId: `payroll-export-${id}-r` });
         for (const r of rows) await queue.add("outbox.deliver", { id: r.id }, { jobId: `deliver-${r.id}-${r.attempts}` });
@@ -40,7 +41,7 @@ const worker = new Worker(
         throw new Error(`No handler for job ${job.name}`);
     }
   },
-  { connection, concurrency: 2, drainDelay: 30 },
+  { connection, concurrency: 2, drainDelay: 30, prefix: process.env.BULLMQ_PREFIX ?? "bull", stalledInterval: Number(process.env.BULLMQ_STALLED_MS ?? 30_000) },
 );
 
 // Retries exhausted → persist for authorized recovery (POST /admin/job-failures/:id/retry).
@@ -64,9 +65,14 @@ worker.on("ready", () => logger.info("worker ready"));
 const beat = () => { try { writeFileSync("/tmp/worker.hb", String(Date.now())); } catch { /* non-container dev */ } };
 setInterval(async () => { if (worker.isRunning() && (await connection.ping().catch(() => "")) === "PONG") beat(); }, 15_000).unref();
 beat();
+// Cross-instance heartbeat for monitoring (read by /health/worker). 5-minute cadence keeps Redis command use tiny.
+const HB_KEY = `${process.env.BULLMQ_PREFIX ?? "bull"}:peoplecore:worker:heartbeat`;
+const redisBeat = () => connection.set(HB_KEY, String(Date.now()), "EX", 3600).catch(() => undefined);
+void redisBeat();
+setInterval(() => void redisBeat(), 300_000).unref();
 
 // Scheduled processing (idempotent upserts survive restarts).
-await queue.upsertJobScheduler("outbox-sweep", { every: 60_000 }, { name: "outbox.sweep", data: { minAgeSeconds: 30 } });
+await queue.upsertJobScheduler("outbox-sweep", { every: Number(process.env.SWEEP_EVERY_MS ?? 60_000) }, { name: "outbox.sweep", data: { minAgeSeconds: 30 } });
 await queue.upsertJobScheduler("attendance-autoclose", { every: 60 * 60_000 }, { name: "attendance.autoclose", data: {} });
 
 async function shutdown() {

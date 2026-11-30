@@ -264,6 +264,7 @@ export const outbox = pgTable(
     lastError: text("last_error"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     claimToken: uuid("claim_token"),
+    payload: jsonb("payload"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
   },

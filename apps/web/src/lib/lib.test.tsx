@@ -12,6 +12,9 @@ describe("money formatting is string-based (no float math)", () => {
 describe("error messages are safe for end users", () => {
   test("maps statuses", () => {
     expect(friendlyError(new ApiError(403, "FORBIDDEN", "Insufficient role"))).toMatch(/permission/);
+    expect(friendlyError(new ApiError(401, "INVALID_CREDENTIALS", "x"))).toBe("Invalid email or password.");
+    expect(friendlyError(new ApiError(401, "INVALID_TOKEN", "x"))).toMatch(/session has expired/);
+    expect(friendlyError(new ApiError(429, "RATE_LIMITED", "x"))).toMatch(/Too many/);
     expect(friendlyError(new ApiError(500, "INTERNAL_ERROR", "stack trace here"))).not.toMatch(/stack/);
     expect(friendlyError(new ApiError(409, "LEAVE_OVERLAP", "Overlaps with an existing pending or approved leave"))).toMatch(/Overlaps/);
     expect(friendlyError(new TypeError("fetch failed"))).toMatch(/Unable to reach/);

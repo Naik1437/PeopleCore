@@ -337,7 +337,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
@@ -900,7 +901,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));"
+                  "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });"
                 ]
               }
             }
@@ -1242,6 +1244,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('[success] status is exactly one of 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('success body has data' + (typeof pm.response.json().meta !== 'undefined' ? ' and pagination meta' : ''), () => { const j = pm.response.json(); pm.expect(j).to.have.property('data'); });",
                   "const t = pm.response.json().data.find((x) => x.code === 'AL'); pm.collectionVariables.set('leaveTypeId', t.id);"
                 ]
               }
@@ -2632,6 +2635,830 @@
                 "exec": [
                   "pm.test('[placeholder-negative] status is exactly one of 400/403/404', () => pm.expect([400,403,404]).to.include(pm.response.code));",
                   "pm.test('error envelope has code, message, requestId', () => { const j = pm.response.json(); pm.expect(j.error).to.have.all.keys('code', 'message', 'requestId'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "positive-workflows",
+      "item": [
+        {
+          "name": "[positive:hr] login as hr",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"hr@peoplecore.test\",\"password\":\"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('hrToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:payroll] login as payroll",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"payroll@peoplecore.test\",\"password\":\"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('payrollToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:admin] login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@peoplecore.test\",\"password\":\"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:manager] login as manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"manager@peoplecore.test\",\"password\":\"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('managerToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:employee] login as employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"employee@peoplecore.test\",\"password\":\"{{password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('employeeToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:hr] create a department (unique name)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{hrToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "departments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"QA {{$timestamp}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 201', () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test('returns id and name', () => { const d = pm.response.json().data; pm.expect(d.id).to.be.a('string'); pm.expect(d.name).to.include('QA '); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:hr] list employees (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{hrToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees?pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('page of 5 with meta', () => { const j = pm.response.json(); pm.expect(j.data.length).to.be.at.most(5); pm.expect(j.meta).to.include.keys('page', 'pageSize', 'total', 'totalPages'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:hr] analytics headcount via FastAPI",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{hrToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics/headcount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analytics",
+                "headcount"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('headcount total is a number', () => pm.expect(pm.response.json().total).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:employee] own employee record",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employees",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.collectionVariables.set('myId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:employee] own salary (decimal strings)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{myId}}/salary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "employees",
+                "{{myId}}",
+                "salary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('base salary is a decimal string', () => pm.expect(pm.response.json().data.salary.baseMonthly).to.match(/^[0-9]+[.][0-9]{2}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:employee] own payslips",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payslips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payslips"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const d = pm.response.json().data; if (d.length) pm.collectionVariables.set('payslipId', d[0].id); pm.test('payslip list is paginated', () => pm.expect(pm.response.json().meta).to.have.property('total'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:employee] own payslip detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payslips/{{payslipId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payslips",
+                "{{payslipId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('net equals gross minus deductions', () => { const p = pm.response.json().data; pm.expect(parseFloat(p.net)).to.be.closeTo(parseFloat(p.gross) - parseFloat(p.totalDeductions), 0.005); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:payroll] payroll runs list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{payrollToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payroll/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payroll",
+                "runs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "const d = pm.response.json().data; if (d.length) pm.collectionVariables.set('runId', d[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:payroll] payroll run detail with payslips",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{payrollToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payroll/runs/{{runId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payroll",
+                "runs",
+                "{{runId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('completed run lists payslips', () => { const r = pm.response.json().data; pm.expect(r.status).to.eql('completed'); pm.expect(r.payslips.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:payroll] payroll summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{payrollToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payroll/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payroll",
+                "summary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:payroll] mock bank export (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{payrollToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payroll/runs/{{runId}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payroll",
+                "runs",
+                "{{runId}}",
+                "export"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('labelled MOCK, text/csv', () => { pm.expect(pm.response.headers.get('content-type')).to.include('text/csv'); pm.expect(pm.response.text()).to.include('NOT A REAL PAYMENT INSTRUCTION'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:manager] approvals queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leave/requests?scope=approvals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leave",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "approvals"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('queue is a paginated list', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:admin] audit log",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs?pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test('entries have action and resource', () => pm.response.json().data.forEach((e) => pm.expect(e).to.include.keys('action', 'resource')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:admin] failed jobs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/job-failures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "job-failures"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[positive:admin] outbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "outbox"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POSITIVE: succeeds with 200', () => pm.expect([200]).to.include(pm.response.code));"
                 ]
               }
             }

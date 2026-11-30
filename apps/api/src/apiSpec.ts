@@ -97,7 +97,7 @@ export function buildOpenApi() {
       parameters: params,
       ...(o.p.startsWith("/auth/") && o.p !== "/auth/me" || o.p.includes("webhooks") ? {} : { security: [{ bearer: [] }] }),
       ...(o.body ? { requestBody: { required: true, content: { "application/json": { schema: bodySchema(o.body), example: o.body } } } } : {}),
-      responses: { [okStatus(o)]: { description: o.m === "get" ? "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)" : "Success", ...(responseSchema(`${o.m} ${o.p}`) ? { content: { "application/json": { schema: responseSchema(`${o.m} ${o.p}`) } } } : {}) }, ...Object.fromEntries(documented(o).map((c) => [c, err])) },
+      responses: { [okStatus(o)]: o.m === "delete" || o.p === "/auth/logout" ? { description: "No content" } : o.p.endsWith("/export") ? { description: "CSV file (MOCK bank file, text/csv)", content: { "text/csv": { schema: { type: "string" } } } } : o.p.endsWith("/download") ? { description: "File bytes (private, audited)", content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } } : { description: o.m === "get" ? "OK (lists: {data, meta:{page,pageSize,total,totalPages}}; money as decimal strings)" : "Success", ...(responseSchema(`${o.m} ${o.p}`) ? { content: { "application/json": { schema: responseSchema(`${o.m} ${o.p}`) } } } : {}) }, ...Object.fromEntries(documented(o).map((c) => [c, err])) },
     };
   }
   return {
@@ -152,6 +152,35 @@ export function buildPostman() {
     request: { method, header: [{ key: "content-type", value: "application/json" }, ...(auth ? [{ key: "authorization", value: "Bearer {{accessToken}}" }] : [])], url: { raw: `{{baseUrl}}/api/v1${path}`, host: ["{{baseUrl}}"], path: ["api", "v1", ...path.split("/").filter(Boolean)] }, ...(body ? { body: { mode: "raw", raw: JSON.stringify(body) } } : {}) },
     event: script([`pm.test('negative case returns exactly ${code}', () => pm.response.to.have.status(${code}));`, "pm.test('safe error envelope (no stack traces)', () => { const t = pm.response.text(); pm.expect(t).to.not.match(/at .*[.](js|ts):[0-9]+/); });"]),
   });
+  const pos = (name: string, method: string, path: string, role: string, codes: number[], extra: string[] = [], body?: object) => ({
+    name: `[positive:${role}] ${name}`,
+    request: { method, header: [{ key: "content-type", value: "application/json" }, { key: "authorization", value: `Bearer {{${role}Token}}` }], url: { raw: `{{baseUrl}}/api/v1${path}`, host: ["{{baseUrl}}"], path: ["api", "v1", ...path.split("?")[0].split("/").filter(Boolean).map((x) => x)] , ...(path.includes("?") ? { query: path.split("?")[1].split("&").map((kv) => ({ key: kv.split("=")[0], value: kv.split("=")[1] })) } : {}) }, ...(body ? { body: { mode: "raw", raw: JSON.stringify(body) } } : {}) },
+    event: script([`pm.test('POSITIVE: succeeds with ${codes.join("/")}', () => pm.expect([${codes.join(",")}]).to.include(pm.response.code));`, ...extra]),
+  });
+  const login = (role: string) => ({
+    name: `[positive:${role}] login as ${role}`,
+    request: { method: "POST", header: [{ key: "content-type", value: "application/json" }], url: { raw: "{{baseUrl}}/api/v1/auth/login", host: ["{{baseUrl}}"], path: ["api", "v1", "auth", "login"] }, body: { mode: "raw", raw: JSON.stringify({ email: `${role}@peoplecore.test`, password: "{{password}}" }) } },
+    event: script(["pm.test('POSITIVE: login 200 with tokens', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().accessToken).to.be.a('string'); });", `pm.collectionVariables.set('${role}Token', pm.response.json().accessToken);`]),
+  });
+  groups.set("positive-workflows", [
+    login("hr"), login("payroll"), login("admin"), login("manager"), login("employee"),
+    pos("create a department (unique name)", "POST", "/departments", "hr", [201], ["pm.test('returns id and name', () => { const d = pm.response.json().data; pm.expect(d.id).to.be.a('string'); pm.expect(d.name).to.include('QA '); });"], { name: "QA {{$timestamp}}" }),
+    pos("list employees (paginated)", "GET", "/employees?pageSize=5", "hr", [200], ["pm.test('page of 5 with meta', () => { const j = pm.response.json(); pm.expect(j.data.length).to.be.at.most(5); pm.expect(j.meta).to.include.keys('page', 'pageSize', 'total', 'totalPages'); });"]),
+    pos("analytics headcount via FastAPI", "GET", "/analytics/headcount", "hr", [200], ["pm.test('headcount total is a number', () => pm.expect(pm.response.json().total).to.be.a('number'));"]),
+    pos("own employee record", "GET", "/employees/me", "employee", [200], ["pm.collectionVariables.set('myId', pm.response.json().data.id);"]),
+    pos("own salary (decimal strings)", "GET", "/employees/{{myId}}/salary", "employee", [200], ["pm.test('base salary is a decimal string', () => pm.expect(pm.response.json().data.salary.baseMonthly).to.match(/^[0-9]+[.][0-9]{2}$/));"]),
+    pos("own payslips", "GET", "/payslips", "employee", [200], ["const d = pm.response.json().data; if (d.length) pm.collectionVariables.set('payslipId', d[0].id); pm.test('payslip list is paginated', () => pm.expect(pm.response.json().meta).to.have.property('total'));"]),
+    pos("own payslip detail", "GET", "/payslips/{{payslipId}}", "employee", [200], ["pm.test('net equals gross minus deductions', () => { const p = pm.response.json().data; pm.expect(parseFloat(p.net)).to.be.closeTo(parseFloat(p.gross) - parseFloat(p.totalDeductions), 0.005); });"]),
+    pos("payroll runs list", "GET", "/payroll/runs", "payroll", [200], ["const d = pm.response.json().data; if (d.length) pm.collectionVariables.set('runId', d[0].id);"]),
+    pos("payroll run detail with payslips", "GET", "/payroll/runs/{{runId}}", "payroll", [200], ["pm.test('completed run lists payslips', () => { const r = pm.response.json().data; pm.expect(r.status).to.eql('completed'); pm.expect(r.payslips.length).to.be.above(0); });"]),
+    pos("payroll summary", "GET", "/payroll/summary", "payroll", [200]),
+    pos("mock bank export (CSV)", "GET", "/payroll/runs/{{runId}}/export", "payroll", [200], ["pm.test('labelled MOCK, text/csv', () => { pm.expect(pm.response.headers.get('content-type')).to.include('text/csv'); pm.expect(pm.response.text()).to.include('NOT A REAL PAYMENT INSTRUCTION'); });"]),
+    pos("approvals queue", "GET", "/leave/requests?scope=approvals", "manager", [200], ["pm.test('queue is a paginated list', () => pm.expect(pm.response.json().data).to.be.an('array'));"]),
+    pos("audit log", "GET", "/audit-logs?pageSize=5", "admin", [200], ["pm.test('entries have action and resource', () => pm.response.json().data.forEach((e) => pm.expect(e).to.include.keys('action', 'resource')));"]),
+    pos("failed jobs", "GET", "/admin/job-failures", "admin", [200]),
+    pos("outbox", "GET", "/admin/outbox", "admin", [200]),
+    
+  ]);
   groups.set("negative", [
     neg("login with wrong password", "POST", "/auth/login", 401, { email: "employee@peoplecore.test", password: "definitely-wrong-password" }, false),
     neg("login with invalid body", "POST", "/auth/login", 400, { email: "not-an-email" }, false),

@@ -112,7 +112,7 @@ describe("SMTP sandbox email/calendar (Mailpit; synthetic recipients only)", () 
     await sendViaSandbox({ kind: "email", recipient: "it-smtp@peoplecore.test", subject: "Sandbox hello", body: "synthetic", idempotencyKey: key }); // replay
     expect(await find(key)).toBe(1);
     const ckey = `it:ics:${Date.now()}`;
-    await sendViaSandbox({ kind: "calendar", recipient: "it-smtp@peoplecore.test", subject: "Out of office", body: "Leave", idempotencyKey: ckey });
+    await sendViaSandbox({ kind: "calendar", recipient: "it-smtp@peoplecore.test", subject: "Out of office", body: "Leave", idempotencyKey: ckey, payload: { type: "leave", startDate: "2027-10-04", endDate: "2027-10-05", organizer: { name: "Org", email: "manager@peoplecore.test" }, attendee: { name: "Att", email: "it-smtp@peoplecore.test" } } });
     expect(await find(ckey)).toBe(1);
     const msg = (await (await fetch(`${process.env.SMTP_SANDBOX_API}/api/v1/search?query=${encodeURIComponent("message-id:" + messageIdFor(ckey).slice(1, -1))}`)).json()) as { messages: { ID: string; Attachments: number }[] };
     const full = (await (await fetch(`${process.env.SMTP_SANDBOX_API}/api/v1/message/${msg.messages[0].ID}`)).json()) as { ICS?: unknown; Attachments?: unknown[] };
@@ -142,5 +142,30 @@ describe("payroll inputs are versioned and reused by retries", () => {
     await request(app).put(api(`/employees/${e.id}/salary`)).set("authorization", pay).send({ baseMonthly: "99999.00" }); // changes AFTER the snapshot
     expect((await request(app).post(api("/payroll/runs")).set("authorization", pay).send({ year: 2025, month: 11 })).status).toBe(201);
     expect((await q1<{ gross: string }>(db, sql`select gross from payslips where employee_id = ${e.id}`))!.gross).toBe("20000.00");
+  });
+});
+
+describe("completed retries whose resolution write was lost are reconciled from authoritative state", () => {
+  it("resolves an outbox.deliver failure only when the message is really sent; leaves it open otherwise; payroll.export via bank_exports", async () => {
+    const { reconcileResolvedFailures } = await import("../src/jobs/handlers.js");
+    const mkOb = async (status: string) => (await addOutbox(db, { kind: "email", to: "it-rec@peoplecore.test", subject: "s", body: "b", key: `it:rec:${status}:${Date.now()}:${Math.random()}` }).then(async (r) => { await db.execute(sql`update outbox set status = ${status} where id = ${r!.id}`); return r!.id; }));
+    const sentId = await mkOb("sent");
+    const failedId = await mkOb("failed");
+    const mk = async (data: object, name = "outbox.deliver", minsAgo = 30) => { const jobId = `it-rel-rec-${Date.now()}-${Math.random()}`; await recordJobFailure(db, { queue: "it-rel", jobId, name, attempts: 3, error: "x", data }); const id = (await q1<{ id: string }>(db, sql`select id from job_failures where job_id = ${jobId}`))!.id; await db.execute(sql`update job_failures set retry_requested_at = now(), retry_enqueued_at = now() - make_interval(mins => ${minsAgo}) where id = ${id}`); return id; };
+    const f1 = await mk({ id: sentId }); // work done, resolution lost
+    const f2 = await mk({ id: failedId }); // work NOT done
+    const f3 = await mk({ id: sentId }, "outbox.deliver", 1); // too recent: the worker may still be finishing
+    expect(await reconcileResolvedFailures(db)).toBeGreaterThanOrEqual(1);
+    const st = async (id: string) => (await q1<{ resolvedAt: Date | null }>(db, sql`select resolved_at from job_failures where id = ${id}`))!.resolvedAt;
+    expect(await st(f1)).not.toBeNull();
+    expect(await st(f2)).toBeNull();
+    expect(await st(f3)).toBeNull();
+    const run = (await q1<{ id: string }>(db, sql`select id from payroll_runs limit 1`));
+    if (run) {
+      const f4 = await mk({ runId: run.id }, "payroll.export");
+      const hasExport = (await q(db, sql`select 1 as x from bank_exports where run_id = ${run.id}`)).length > 0;
+      await reconcileResolvedFailures(db);
+      expect((await st(f4)) !== null).toBe(hasExport);
+    }
   });
 });

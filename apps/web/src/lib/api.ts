@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4070";
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4070";
+export const API_URL = RAW_API_URL === "same-origin" ? "" : RAW_API_URL; // "same-origin" = relative /api/v1 (Vercel services rewrite)
 
 export const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email"),
@@ -34,6 +35,8 @@ export async function refresh(refreshToken: string, fetchImpl: typeof fetch = fe
 /** Maps server errors to messages that are safe and useful for end users. */
 export function friendlyError(e: unknown): string {
   if (e instanceof ApiError) {
+    if (e.code === "INVALID_CREDENTIALS") return "Invalid email or password.";
+    if (e.code === "RATE_LIMITED" || e.status === 429) return "Too many sign-in attempts. Wait a minute and try again.";
     if (e.status === 403) return "You do not have permission to do that.";
     if (e.status === 401) return "Your session has expired. Please sign in again.";
     if (e.status >= 500) return "The server had a problem. Please try again.";

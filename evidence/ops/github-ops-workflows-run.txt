@@ -1,0 +1,55 @@
+== Neon backup run 46398106214
+^[[36;1mls -l neon-*.dump.enc | awk '{print "encrypted backup bytes:", $5}'^[[0m
+encrypted backup bytes: 118080
+^[[36;1mecho "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"^[[0m
+^[[36;1mdocker exec scratch psql -U postgres -d restoretest -tA -c "select 'users='||count(*) from users union all select 'employees='||count(*) from employees union all select 'payslips='||count(*) from payslips"^[[0m
+^[[36;1mdocker exec scratch psql -U postgres -d restoretest -tA -c "select 'payslip invariant violations='||count(*) from payslips where net <> gross - total_deductions"^[[0m
+^[[36;1mecho "RESTORE VERIFIED"^[[0m
+stable hashes compared: 28; volatile (changed during dump, excluded): 
+users=5
+employees=40
+payslips=5
+payslip invariant violations=0
+RESTORE VERIFIED
+== Production monitor run 46398106149
+^[[36;1m  if [ "$code" = 200 ] && grep -q "$want" /tmp/body; then echo "OK   $name ($code)"; else echo "FAIL $name ($code)"; report="$report- $name: HTTP $code; "; fail=1; fi^[[0m
+^[[36;1mif curl -sI -m 20 "$URL/" | grep -qi strict-transport-security; then echo "OK   HSTS"; else echo "FAIL HSTS"; report="$report- HSTS header missing; "; fail=1; fi^[[0m
+OK   web home (200)
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   swagger docs (200)
+OK   HSTS
+== Neon backup 46404696858: success
+ analytics can read attendance: 493
+ app can read employees: 40
+ app can read salaries: 40
+ PERMISSIONS OK
+^[[36;1mecho "payslip invariant violations=$inv"^[[0m
+^[[36;1mecho "RESTORE VERIFIED"^[[0m
+^[[36;1mecho "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"^[[0m
+^[[36;1mgrep -q "PERMISSIONS OK" perms.txt || { echo "::error::restricted-role permissions wrong after restore"; exit 1; }^[[0m
+payslip invariant violations=0
+RESTORE VERIFIED
+stable hashes compared: 28; volatile (changed during dump, excluded): 
+== Production monitor 46404686621: failure
+^[[36;1mecho "NOTIFICATION VERIFIED: $n open selftest issue(s)"^[[0m
+^[[36;1mecho "simulated failing probe returned HTTP $code"^[[0m
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   HSTS
+OK   swagger docs (200)
+OK   web home (200)
+opened #2
+simulated failing probe returned HTTP 404
+SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
+^[[36;1mecho "NOTIFICATION VERIFIED: issue #$n is OPEN"^[[0m
+^[[36;1mecho "RECOVERY VERIFIED: issue #$n is CLOSED"^[[0m
+NOTIFICATION VERIFIED: issue #3 is OPEN
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   HSTS
+OK   swagger docs (200)
+OK   web home (200)
+SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
+NOTIFICATION VERIFIED: issue #4 is OPEN
+RECOVERY VERIFIED: issue #4 is CLOSED

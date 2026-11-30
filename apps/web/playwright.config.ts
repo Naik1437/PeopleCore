@@ -7,6 +7,7 @@ config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
 // Runs against the live local stack (docker compose up -d): web :3070, api :4070.
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
   workers: 1,
   retries: 0,
   timeout: 60_000,

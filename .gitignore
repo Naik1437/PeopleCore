@@ -17,3 +17,8 @@ project 7.docx
 .venv-py/
 *.tsbuildinfo
 !evidence/**/*.log
+
+.vercel
+.env*
+deploy/api/bundle.cjs
+apps/api/dist-cjs/

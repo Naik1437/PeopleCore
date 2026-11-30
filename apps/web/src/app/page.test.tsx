@@ -34,7 +34,7 @@ test("shows a safe message on failed login (no raw server detail)", async () => 
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "a@b.test" } });
   fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "x" } });
   fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Your session has expired"));
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Invalid email or password"));
 });
 
 test("network failure shows a friendly error", async () => {

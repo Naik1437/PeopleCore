@@ -8,4 +8,4 @@ export const defaultJobOptions = {
   removeOnComplete: 500,
   removeOnFail: 1000,
 };
-export const makeQueue = (connection: Redis) => new Queue(QUEUE_NAME, { connection, defaultJobOptions });
+export const makeQueue = (connection: Redis) => new Queue(QUEUE_NAME, { connection, defaultJobOptions, prefix: process.env.BULLMQ_PREFIX ?? "bull" });
