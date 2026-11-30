@@ -19,3 +19,16 @@ OK   api liveness (200)
 OK   api readiness (postgres+redis) (200)
 OK   swagger docs (200)
 OK   HSTS
+== Neon backup 46404696858: success
+ analytics can read attendance: 493
+ app can read employees: 40
+ app can read salaries: 40
+ PERMISSIONS OK
+^[[36;1mecho "payslip invariant violations=$inv"^[[0m
+^[[36;1mecho "RESTORE VERIFIED"^[[0m
+^[[36;1mecho "stable hashes compared: $checked; volatile (changed during dump, excluded): $(tr '\n' ' ' < volatile.txt)"^[[0m
+^[[36;1mgrep -q "PERMISSIONS OK" perms.txt || { echo "::error::restricted-role permissions wrong after restore"; exit 1; }^[[0m
+payslip invariant violations=0
+RESTORE VERIFIED
+stable hashes compared: 28; volatile (changed during dump, excluded): 
+== Production monitor 46404686621: failure

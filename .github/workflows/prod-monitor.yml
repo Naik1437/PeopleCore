@@ -41,10 +41,12 @@ jobs:
           echo "report=$report" >> "$GITHUB_OUTPUT"
       - name: Open or update incident issue
         if: steps.probe.outputs.fail == '1' && github.event_name != 'pull_request'
-        run: bash scripts/ops/notify.sh open prod-down "PRODUCTION DOWN: $URL" "Production check failed at $(date -u +%FT%TZ) for $URL. ${{ steps.probe.outputs.report }} Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+        run: |
+          bash scripts/ops/notify.sh open prod-down "PRODUCTION DOWN: $URL" "Production check failed at $(date -u +%FT%TZ) for $URL. ${{ steps.probe.outputs.report }} Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
       - name: Close incident on recovery
         if: steps.probe.outputs.fail == '0' && github.event_name != 'pull_request'
-        run: bash scripts/ops/notify.sh close prod-down "Recovered at $(date -u +%FT%TZ)"
+        run: |
+          bash scripts/ops/notify.sh close prod-down "Recovered at $(date -u +%FT%TZ)"
       - name: Fail the run when unhealthy
         if: steps.probe.outputs.fail == '1'
         run: exit 1
