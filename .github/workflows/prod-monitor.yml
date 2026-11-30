@@ -75,7 +75,7 @@ jobs:
       - name: Simulated recovery -> issue closed
         run: |
           n=$(cat /tmp/selftest_issue)
-          bash scripts/ops/notify.sh close monitor-selftest "Simulated recovery (selftest run ${GITHUB_RUN_ID})"
+          bash scripts/ops/notify.sh close monitor-selftest "Simulated recovery (selftest run ${GITHUB_RUN_ID})" "$n"
           state=$(gh issue view "$n" --json state -q .state)
           [ "$state" = "CLOSED" ] || { echo "::error::issue #$n is $state, expected CLOSED"; exit 1; }
           echo "RECOVERY VERIFIED: issue #$n is CLOSED"

@@ -42,3 +42,12 @@ OK   web home (200)
 opened #2
 simulated failing probe returned HTTP 404
 SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
+^[[36;1mecho "NOTIFICATION VERIFIED: issue #$n is OPEN"^[[0m
+^[[36;1mecho "RECOVERY VERIFIED: issue #$n is CLOSED"^[[0m
+NOTIFICATION VERIFIED: issue #3 is OPEN
+OK   api liveness (200)
+OK   api readiness (postgres+redis) (200)
+OK   HSTS
+OK   swagger docs (200)
+OK   web home (200)
+SKIP worker heartbeat + queue health (endpoint not deployed to production yet - NOT counted as healthy)
