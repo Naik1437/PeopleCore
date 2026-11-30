@@ -1,4 +1,5 @@
 import json
+import secrets
 from decimal import Decimal
 
 import pytest
@@ -9,6 +10,7 @@ from app.engine import PayrollError, PayrollInput, calculate
 from app.main import app
 
 client = TestClient(app)
+TOKEN = secrets.token_hex(12)
 
 
 def mk(**kw):
@@ -114,8 +116,8 @@ def test_api_success_and_validation_and_error_shapes():
 
 
 def test_service_token_enforced(monkeypatch):
-    monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "s3cret-token")
+    monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", TOKEN)
     payload = {"items": [json.loads(mk().model_dump_json())]}
     assert client.post("/v1/calculate-batch", json=payload).status_code == 401
     assert client.post("/v1/calculate-batch", json=payload, headers={"x-service-token": "wrong"}).status_code == 401
-    assert client.post("/v1/calculate-batch", json=payload, headers={"x-service-token": "s3cret-token"}).status_code == 200
+    assert client.post("/v1/calculate-batch", json=payload, headers={"x-service-token": TOKEN}).status_code == 200

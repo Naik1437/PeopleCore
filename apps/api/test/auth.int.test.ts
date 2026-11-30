@@ -15,7 +15,7 @@ const { pool, db } = createDb(cfg.DATABASE_URL);
 const redis = new Redis(cfg.REDIS_URL, { maxRetriesPerRequest: 1 });
 const app = createApp({ cfg, db, pool, redis });
 const email = `it-${Date.now()}@peoplecore.test`;
-const password = "Correct-Horse-9";
+const password = `${Date.now().toString(36)}-Zz9!${Math.random().toString(36).slice(2)}`;
 
 beforeAll(async () => {
   await db.insert(users).values({ email, passwordHash: await bcrypt.hash(password, 4), role: "employee" });

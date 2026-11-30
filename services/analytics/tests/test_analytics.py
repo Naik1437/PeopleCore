@@ -1,3 +1,4 @@
+import secrets
 import time
 from datetime import date
 from decimal import Decimal
@@ -37,6 +38,7 @@ class FakeRepo:
         ]
 
 
+TOKEN = secrets.token_hex(12)
 app.dependency_overrides[get_repo] = lambda: FakeRepo()
 client = TestClient(app)
 
@@ -100,9 +102,9 @@ def test_validation_errors_are_422(path, params):
 
 
 def test_service_token_enforced(monkeypatch):
-    monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "tok-0123456789abcdef")
+    monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", TOKEN)
     assert client.get("/v1/headcount").status_code == 401
-    assert client.get("/v1/headcount", headers={"x-service-token": "tok-0123456789abcdef"}).status_code == 200
+    assert client.get("/v1/headcount", headers={"x-service-token": TOKEN}).status_code == 200
 
 
 def test_health_open():

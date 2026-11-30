@@ -1,5 +1,6 @@
 // Integration test helpers: real Postgres + Redis + payroll engine (docker compose up -d), seeded database.
 import "../src/env.js";
+import { randomBytes } from "node:crypto";
 import { Redis } from "ioredis";
 import request from "supertest";
 import { createApp } from "../src/app.js";
@@ -42,7 +43,7 @@ export async function empId(email: string): Promise<string> {
 export async function makeEmployee(opts: { managerEmail?: string; role?: string; hireDate?: string; shift?: "Night" | "General" } = {}) {
   const tag = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const email = `it-${tag}@peoplecore.test`;
-  const password = "Test-Passw0rd-123";
+  const password = `${randomBytes(9).toString("hex")}-Aa1!`; // generated per user; no literal credentials in source
   const hr = await as("hr");
   const mgr = opts.managerEmail ? await empId(opts.managerEmail) : null;
   const c = await request(app).post(api("/employees")).set("authorization", hr).send({ fullName: `Test ${tag}`, email, hireDate: opts.hireDate ?? "2026-01-05", managerId: mgr, account: { role: opts.role ?? "employee", initialPassword: password } });
