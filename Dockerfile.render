@@ -1,0 +1,34 @@
+FROM node:22-bookworm-slim AS build
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci --ignore-scripts
+COPY apps/api apps/api
+COPY apps/web apps/web
+ENV NEXT_PUBLIC_API_URL="" NEXT_TELEMETRY_DISABLED=1
+RUN npm run build -w @peoplecore/api && npm run build -w @peoplecore/web
+FROM caddy:2-alpine AS gateway
+FROM axllent/mailpit:v1.21.8 AS mailpit
+FROM node:22-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv redis-server curl tini ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY services/payroll/requirements.txt /tmp/payroll.txt
+COPY services/analytics/requirements.txt /tmp/analytics.txt
+RUN python3 -m venv /opt/python && /opt/python/bin/pip install --no-cache-dir -r /tmp/payroll.txt -r /tmp/analytics.txt
+COPY --from=gateway /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=mailpit /mailpit /usr/local/bin/mailpit
+COPY --from=build /repo/node_modules node_modules
+COPY --from=build /repo/apps/api/dist apps/api/dist
+COPY --from=build /repo/apps/api/package.json apps/api/package.json
+COPY --from=build /repo/apps/api/drizzle apps/api/drizzle
+COPY --from=build /repo/apps/web/.next/standalone /srv/web
+COPY --from=build /repo/apps/web/.next/static /srv/web/apps/web/.next/static
+COPY services/payroll/app /srv/payroll/app
+COPY services/analytics/app /srv/analytics/app
+COPY infra/render-start.sh infra/Caddyfile.render infra/
+ENV NODE_ENV=production HOME=/tmp NEXT_TELEMETRY_DISABLED=1
+USER node
+EXPOSE 10000
+ENTRYPOINT ["/usr/bin/tini","--"]
+CMD ["bash","infra/render-start.sh"]
