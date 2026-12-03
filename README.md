@@ -1,6 +1,14 @@
 # PeopleCore — HRMS (synthetic data only)
 
-Employee lifecycle, attendance, leave and payroll platform for an educational assessment. **Implemented and verified locally and in GitHub Actions CI. Public deployment, GitHub branch protection/approvals, evaluator acceptance of the SMTP *sandbox* integration, and the human demo are NOT done — see `DEPLOYMENT_CHECKLIST.md` and `docs/KNOWN_LIMITATIONS.md`.**
+Employee lifecycle, attendance, leave and payroll platform for an educational assessment. Implemented and verified through local synthetic workflows and hosted CI.
+
+## Evaluator verification — 3 December 2026
+
+- **Verified baseline:** [GitHub Actions run 46364065873](https://github.com/Naik1437/PeopleCore/actions/runs/46364065873) passed on commit `6015c78`.
+- **Current checks:** [GitHub Actions](https://github.com/Naik1437/PeopleCore/actions).
+- Node lint/typecheck/tests/build, payroll and analytics Python tests, migration idempotency, dependency/secret scans and Docker stack health smoke tests passed.
+- The public repository now has protected `main` with required checks: `python (analytics)`, `python (payroll)`, `node`, `security`, `docker`. Older private-repository governance notes in the linked documents are historical. Independent peer approval is not claimed.
+- The CI deploy job is a placeholder and no public hosting is verified. SMTP uses a local Mailpit sandbox; production email/calendar, hosting, and human/evaluator acceptance remain separate. See [deployment checklist](DEPLOYMENT_CHECKLIST.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 Docs: [ASSESSMENT_MATRIX](ASSESSMENT_MATRIX.md) · [ARCHITECTURE + ER](ARCHITECTURE.md) · [Payroll engine](docs/PAYROLL_ENGINE.md) · [Analytics](docs/ANALYTICS.md) · [Integrations (mocks)](docs/INTEGRATIONS.md) · [Security](docs/SECURITY.md) · [Incident runbook](docs/incidents/INCIDENT_RUNBOOK.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · OpenAPI `docs/openapi.json` (live at `/docs`) · Postman `postman/PeopleCore.postman_collection.json`
 
