@@ -120,3 +120,42 @@ jobs:
       - uses: actions/checkout@v4
       - name: Deploy (placeholder until hosting is provisioned; see DEPLOYMENT_CHECKLIST.md)
         run: echo "Deployment not yet configured - no secrets/targets provisioned."
+
+  render-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: peoplecore
+          POSTGRES_USER: peoplecore
+          POSTGRES_PASSWORD: peoplecore
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U peoplecore" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hosted demo image
+        run: docker build -f Dockerfile.render -t peoplecore-render-ci .
+      - name: Smoke-test hosted topology
+        run: |
+          docker run -d --name peoplecore-render-ci --network host \
+            -e MIGRATION_DATABASE_URL=postgresql://peoplecore:peoplecore@127.0.0.1:5432/peoplecore \
+            -e DATABASE_URL=postgresql://peoplecore_app:ci-demo-runtime-password@127.0.0.1:5432/peoplecore \
+            -e ANALYTICS_DATABASE_URL=postgresql://peoplecore_analytics:ci-demo-analysis-password@127.0.0.1:5432/peoplecore \
+            -e APP_DB_PASSWORD=ci-demo-runtime-password -e ANALYTICS_DB_PASSWORD=ci-demo-analysis-password \
+            -e JWT_ACCESS_SECRET=ci-only-placeholder-jwt-secret-32chars \
+            -e INTERNAL_SERVICE_TOKEN=ci-only-placeholder-service-token \
+            -e WEBHOOK_SECRET=ci-only-placeholder-webhook-secret \
+            -e ALLOW_DEMO_SEED=true -e SEED_PASSWORD=synthetic-ci-only-password \
+            peoplecore-render-ci
+          for i in $(seq 1 120); do
+            if curl -fsS --max-time 5 http://127.0.0.1:10000/ready && curl -fsS --max-time 5 http://127.0.0.1:10000/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - if: always()
+        run: docker logs --tail 60 peoplecore-render-ci || true
+      - if: always()
+        run: docker rm -f peoplecore-render-ci || true
