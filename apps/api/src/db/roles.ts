@@ -16,9 +16,28 @@ const dbName = (await client.query("select current_database() as d")).rows[0].d 
 const qi = (s: string) => '"' + s.replace(/"/g, '""') + '"';
 const run = (sql: string) => client.query(sql);
 
+// Managed PostgreSQL owners (e.g. Neon) have CREATEROLE, but are not SUPERUSER.
+// They cannot specify NOSUPERUSER on ALTER ROLE, even when the role is already restricted.
+const ownerIsSuperuser = (await client.query("select rolsuper from pg_roles where rolname = current_user")).rows[0].rolsuper === true;
+const assertRestricted = async (role: string) => {
+  const { rows } = await client.query(
+    `select rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls,
+            exists(select 1 from pg_auth_members m where m.member = r.oid) as has_membership
+       from pg_roles r where rolname = $1`, [role]);
+  const r = rows[0];
+  if (!r || r.rolsuper || r.rolcreatedb || r.rolcreaterole || r.rolreplication || r.rolbypassrls || r.has_membership) {
+    throw new Error(`Refusing to grant runtime access to privileged or inherited role: ${role}`);
+  }
+};
+
 for (const [role, pw] of [["peoplecore_app", appPw], ["peoplecore_analytics", anPw]] as const) {
   const exists = (await client.query("select 1 from pg_roles where rolname = $1", [role])).rowCount;
-  await run(`${exists ? "ALTER" : "CREATE"} ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD ${lit(pw)}`);
+  // For managed owners, fail closed on existing elevated roles; CREATE ROLE defaults
+  // to unprivileged attributes. Verify both newly created and existing roles.
+  if (exists && !ownerIsSuperuser) await assertRestricted(role);
+  const restrictions = ownerIsSuperuser ? " NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS" : "";
+  await run(`${exists ? "ALTER" : "CREATE"} ROLE ${role} LOGIN${restrictions} PASSWORD ${lit(pw)}`);
+  await assertRestricted(role);
   await run(`GRANT CONNECT ON DATABASE ${qi(dbName)} TO ${role}`);
   await run(`GRANT USAGE ON SCHEMA public TO ${role}`);
 }
